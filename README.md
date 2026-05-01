@@ -42,3 +42,25 @@ Full guide and discussion on Reddit: [Link to your Reddit post]
    systemctl --user start cartridge.service
 
    ```
+
+---
+## 🇩🇪 Deutsche Version (German Version)
+
+Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfernen der MicroSD-Karte auf dem Steam Deck.
+
+### 🛠 Wie es funktioniert:
+1. **Beim Auswerfen:** Das Skript benennt die Datei `shortcuts.vdf` in `.bak` um. Steam erkennt die Drittanbieter-Spiele nicht mehr, und die Bibliothek bleibt sauber.
+2. **Beim Einsetzen:** Das Skript stellt den ursprünglichen Dateinamen wieder her, und die Spiele erscheinen wieder im Menü.
+3. **Sicherheit:** Es werden keine Dateien gelöscht und keine Registry-Einträge geändert. Es ist eine einfache Automatisierung der Dateiumbenennung.
+
+### 🚀 Installationsanleitung:
+1. Speichern Sie die Datei `cartridge_check.py` im Ordner `/home/deck/Documents/`.
+2. Stellen Sie sicher, dass der Pfad `SD_MOUNT` im Code mit dem Namen Ihrer MicroSD-Karte in Dolphin übereinstimmt.
+3. Erstellen Sie die Autostart-Datei: `nano ~/.config/systemd/user/cartridge.service`
+4. Fügen Sie die Service-Konfiguration ein (siehe Beschreibung oben oder Reddit-Post).
+5. Aktivieren Sie das Skript mit diesen Befehlen:
+   ```bash
+   systemctl --user daemon-reload
+   systemctl --user enable cartridge.service
+   systemctl --user start cartridge.service
+   ```
