@@ -64,3 +64,4 @@ Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfern
    systemctl --user enable cartridge.service
    systemctl --user start cartridge.service
    ```
+ 
