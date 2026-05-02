@@ -10,7 +10,7 @@ Full guide and discussion on Reddit: [Link to your Reddit post]
 1. Save `cartridge_check.py` to `/home/deck/Documents/`.
 2. Ensure `SD_MOUNT` in the script matches your SD card name.
 3. Create service: `nano ~/.config/systemd/user/cartridge.service`
-4. Paste service config (see Reddit post).
+4. Paste service config (see Reddit post https://www.reddit.com/r/SteamDeck/comments/1t19s9k/guide_solving_the_ghost_games_issue_for_emulators/)
 5. Run:
    
    ```bash
@@ -34,7 +34,7 @@ Full guide and discussion on Reddit: [Link to your Reddit post]
 1. Сохраните файл `cartridge_check.py` в папку `/home/deck/Documents/`.
 2. Убедитесь, что путь `SD_MOUNT` в коде совпадает с именем вашей флешки в Dolphin.
 3. Создайте файл автозапуска: `nano ~/.config/systemd/user/cartridge.service`
-4. Вставьте конфиг сервиса (см. описание выше или пост на Reddit).
+4. Вставьте конфиг сервиса (см. описание выше или пост на Reddit https://www.reddit.com/r/SteamDeck/comments/1t19s9k/guide_solving_the_ghost_games_issue_for_emulators/)
 5. Активируйте командами:
    ```bash
    systemctl --user daemon-reload
@@ -57,7 +57,7 @@ Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfern
 1. Speichern Sie die Datei `cartridge_check.py` im Ordner `/home/deck/Documents/`.
 2. Stellen Sie sicher, dass der Pfad `SD_MOUNT` im Code mit dem Namen Ihrer MicroSD-Karte in Dolphin übereinstimmt.
 3. Erstellen Sie die Autostart-Datei: `nano ~/.config/systemd/user/cartridge.service`
-4. Fügen Sie die Service-Konfiguration ein (siehe Beschreibung oben oder Reddit-Post).
+4. Fügen Sie die Service-Konfiguration ein (siehe Beschreibung oben oder Reddit-Post https://www.reddit.com/r/SteamDeck/comments/1t19s9k/guide_solving_the_ghost_games_issue_for_emulators/).
 5. Aktivieren Sie das Skript mit diesen Befehlen:
    ```bash
    systemctl --user daemon-reload
