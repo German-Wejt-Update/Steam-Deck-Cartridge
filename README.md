@@ -4,7 +4,9 @@ A Python script that hides non-Steam shortcuts when the MicroSD card is removed 
 
 ## 🔗 Project Home
 Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qici4fEK6W)]
+
 🔗 Link to the YouTube video demonstrating how the script works [https://youtu.be/QmiJuS-9fUQ?is=EMI7-nsYyyKiGOqY]
+
 
 ## 🛠 Installation
 
@@ -25,6 +27,10 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 ## 🇷🇺 Русская версия (Russian Version)
 
 Этот скрипт решает проблему «игр-призраков» для эмуляторов при извлечении MicroSD карты на Steam Deck.
+
+🔗 Ссылка на гайд и дискусию на Reddit [https://www.reddit.com/r/SteamDeck/s/g2TiJ3f6Uz]
+
+🔗 Ссылка на видео с демонстрацией работы даного скрипта [https://youtu.be/QmiJuS-9fUQ?is=fYrW_GHFs_qsnqLA]
 
 ### 🛠 Как это работает:
 1. **При извлечении:** Скрипт переименовывает файл `shortcuts.vdf` в `.bak`. Steam перестает видеть сторонние игры, и библиотека остается чистой.
