@@ -3,7 +3,8 @@
 A Python script that hides non-Steam shortcuts when the MicroSD card is removed and restores them when it's re-inserted.
 
 ## 🔗 Project Home
-Full guide and discussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qici4fEK6W)]
+Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qici4fEK6W)]
+🔗 Link to the YouTube video demonstrating how the script works [https://youtu.be/QmiJuS-9fUQ?is=EMI7-nsYyyKiGOqY]
 
 ## 🛠 Installation
 
