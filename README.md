@@ -13,7 +13,8 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 1. Save `cartridge_check.py` to `/home/deck/Documents/`.
 2. Ensure `SD_MOUNT` in the script matches your SD card name.
 3. Create service: `nano ~/.config/systemd/user/cartridge.service`
-4. Run:
+4. Paste the service config (see the description above or the Reddit post: https://www.reddit.com/r/SteamDeck/comments/1t19s9k/guide_solving_the_ghost_games_issue_for_emulators/)
+5. Run:
    
    ```bash
    systemctl --user daemon-reload
