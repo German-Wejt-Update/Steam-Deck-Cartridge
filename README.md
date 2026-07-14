@@ -7,14 +7,20 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 
 🔗 Link to the YouTube video demonstrating how the script works [https://youtu.be/QmiJuS-9fUQ?is=EMI7-nsYyyKiGOqY]
 
+## ⚙️ How it works:
+
+1. **On Removal:** The script renames the `shortcuts.vdf` file to `.bak`. Steam stops seeing non-Steam games, keeping your library perfectly clean.
+2. **On Insertion:** The script restores the file back to its original name, and the games reappear in the menu.
+3. **Safety:** We do not delete files or modify the system registry. This is just a safe, automated file renaming process.
+4. **Additional Information (SteamOS Specifics):** The script does not automatically transfer or copy non-Steam game shortcuts between accounts, which is the intended system behavior. According to Valve's design, the `shortcuts.vdf` database is isolated for each profile. The script carefully handles the existing files of each user separately, preventing data corruption and clutter in Gaming Mode.
+5. **Multi-account Support & Auto-detection:** The script runs in the background and automatically detects any mounted user memory card on the fly, regardless of its volume label. Immediately after detection, it applies changes to all Steam accounts registered on the console, eliminating the need to configure each profile manually
 
 ## 🛠 Installation
 
 1. Save `cartridge_check.py` to `/home/deck/Documents/`.
-2. Ensure `SD_MOUNT` in the script matches your SD card name.
-3. Create service: `nano ~/.config/systemd/user/cartridge.service`
-4. Paste the service config (see the description above or the Reddit post: [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk])
-5. Run:
+2. Create service: `nano ~/.config/systemd/user/cartridge.service`
+3. Paste the service config (see the description above or the Reddit post: [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk])
+4. Run:
    
    ```bash
    systemctl --user daemon-reload
@@ -41,10 +47,9 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 
 ### 🚀 Инструкция:
 1. Сохраните файл `cartridge_check.py` в папку `/home/deck/Documents/`.
-2. Убедитесь, что путь `SD_MOUNT` в коде совпадает с именем вашей флешки в Dolphin.
-3. Создайте файл автозапуска: `nano ~/.config/systemd/user/cartridge.service`
-4. Вставьте конфиг сервиса (см. описание выше или пост на Reddit [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk])
-5. Активируйте командами:
+2. Создайте файл автозапуска: `nano ~/.config/systemd/user/cartridge.service`
+3. Вставьте конфиг сервиса (см. описание выше или пост на Reddit [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk])
+4. Активируйте командами:
    ```bash
    systemctl --user daemon-reload
    systemctl --user enable cartridge.service
@@ -70,10 +75,9 @@ Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfern
 
 ### 🚀 Installationsanleitung:
 1. Speichern Sie die Datei `cartridge_check.py` im Ordner `/home/deck/Documents/`.
-2. Stellen Sie sicher, dass der Pfad `SD_MOUNT` im Code mit dem Namen Ihrer MicroSD-Karte in Dolphin übereinstimmt.
-3. Erstellen Sie die Autostart-Datei: `nano ~/.config/systemd/user/cartridge.service`
-4. Fügen Sie die Service-Konfiguration ein (siehe Beschreibung oben oder Reddit-Post [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk]).
-5. Aktivieren Sie das Skript mit diesen Befehlen:
+2. Erstellen Sie die Autostart-Datei: `nano ~/.config/systemd/user/cartridge.service`
+3. Fügen Sie die Service-Konfiguration ein (siehe Beschreibung oben oder Reddit-Post [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk]).
+4. Aktivieren Sie das Skript mit diesen Befehlen:
    ```bash
    systemctl --user daemon-reload
    systemctl --user enable cartridge.service
