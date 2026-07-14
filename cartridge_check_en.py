@@ -2,43 +2,52 @@ import os
 import subprocess
 import time
 
-# 1. Path to your MicroSD (Check in Dolphin, usually like this)
-SD_MOUNT = "/run/media/deck/EMUDECK_SD"
+# --- FIX 1: Automatic detection of the first mounted memory card ---
+MEDIA_DIR = "/run/media/deck/"
+detected_sd = [os.path.join(MEDIA_DIR, d) for d in os.listdir(MEDIA_DIR) if os.path.ismount(os.path.join(MEDIA_DIR, d))] if os.path.exists(MEDIA_DIR) else []
+SD_MOUNT = detected_sd[0] if detected_sd else "/run/media/deck/EMUDECK_SD"
+# ------------------------------------------------------------------
 
-# 2. Path to Steam userdata directory
+# 2. Path to the folder where Steam stores user configs
 USERDATA_DIR = os.path.expanduser("~/.steam/steam/userdata")
 
+# --- FIX 2: Search shortcuts.vdf for ALL accounts ---
 def get_shortcuts_path():
-    """Searches for the shortcuts.vdf file in your Steam profile folder"""
+    """Searches for shortcuts.vdf files for all Steam profiles on the deck"""
+    paths = []
     try:
         if os.path.exists(USERDATA_DIR):
             for d in os.listdir(USERDATA_DIR):
                 p = os.path.join(USERDATA_DIR, d, "config/shortcuts.vdf")
                 if os.path.exists(p) or os.path.exists(p + ".bak"):
-                    return p
+                    paths.append(p)
     except:
         return None
-    return None
+    return paths
 
 path = get_shortcuts_path()
+# --------------------------------------------------------
+
 last_state = os.path.ismount(SD_MOUNT)
 
 while True:
     current_state = os.path.ismount(SD_MOUNT)
     if current_state != last_state:
         if path:
-            bak = path + ".bak"
             if not current_state: # CARD REMOVED
-                if os.path.exists(path):
-                    os.rename(path, bak)
-                    # Force Steam restart to clear icon cache
-                    subprocess.run(["killall", "-9", "steam"], capture_output=True)
+                for p in path:
+                    bak = p + ".bak"
+                    if os.path.exists(p):
+                        os.rename(p, bak)
+                # Your original hard kick to the system
+                subprocess.run(["killall", "-9", "steam"], capture_output=True)
             else: # CARD INSERTED
-                # 0.5s pause to let the system recognize the card capacity
-                time.sleep(0.5)
-                if os.path.exists(bak):
-                    os.rename(bak, path)
-                    # Restart Steam to pick up the games
-                    subprocess.run(["killall", "-9", "steam"], capture_output=True)
+                time.sleep(0.5) # 0.5 sec pause so the system can recognize the card size
+                for p in path:
+                    bak = p + ".bak"
+                    if os.path.exists(bak):
+                        os.rename(bak, p)
+                # Repeated kick to pick up games
+                subprocess.run(["killall", "-9", "steam"], capture_output=True)
         last_state = current_state
-    time.sleep(0.1) # Check for card presence 10 times per second
+    time.sleep(0.1) # Check card presence 10 times per second
