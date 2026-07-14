@@ -36,6 +36,8 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 1. **При извлечении:** Скрипт переименовывает файл `shortcuts.vdf` в `.bak`. Steam перестает видеть сторонние игры, и библиотека остается чистой.
 2. **При вставке:** Скрипт возвращает файлу исходное имя, и игры снова появляются в меню.
 3. **Безопасность:** Мы не удаляем файлы и не правим реестр, это простая автоматизация переименования.
+4. Дополнительные сведения (Специфика SteamOS): Скрипт не переносит и не копирует ярлыки сторонних игр между аккаунтами автоматически, и это является штатным поведением системы. По логике Valve, база данных shortcuts.vdf изолирована для каждого профиля. Скрипт бережно работает с существующими файлами каждого пользователя отдельно, предотвращая их повреждение и путаницу в игровом режиме.
+5. Мультиаккаунт и автоопределение: Скрипт в фоновом режиме на лету распознаёт подключение любой карты памяти пользователя, независимо от её названия. Сразу после этого он автоматически применяет изменения для всех зарегистрированных на консоли учётных записей Steam, избавляя от необходимости настраивать каждый профиль вручную.
 
 ### 🚀 Инструкция:
 1. Сохраните файл `cartridge_check.py` в папку `/home/deck/Documents/`.
@@ -63,6 +65,8 @@ Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfern
 1. **Beim Auswerfen:** Das Skript benennt die Datei `shortcuts.vdf` in `.bak` um. Steam erkennt die Drittanbieter-Spiele nicht mehr, und die Bibliothek bleibt sauber.
 2. **Beim Einsetzen:** Das Skript stellt den ursprünglichen Dateinamen wieder her, und die Spiele erscheinen wieder im Menü.
 3. **Sicherheit:** Es werden keine Dateien gelöscht und keine Registry-Einträge geändert. Es ist eine einfache Automatisierung der Dateiumbenennung.
+4. Zusätzliche Informationen (SteamOS-Spezifikationen): Das Skript überträgt oder kopiert Non-Steam-Spielverknüpfungen nicht automatisch zwischen den Konten, was das beabsichtigte Systemverhalten ist. Nach dem Design von Valve ist die shortcuts.vdf-Datenbank für jedes Profil isoliert. Das Skript verarbeitet die vorhandenen Dateien jedes Benutzers separat, um Datenbeschädigungen und Unordnung im Gaming-Modus zu vermeiden.
+5. Multi-Account-Unterstützung & Auto-Erkennung: Das Skript läuft im Hintergrund und erkennt jede gemountete Speicherkarte des Benutzers automatisch im laufenden Betrieb, unabhängig von deren Namen. Sofort nach der Erkennung wendet es die Änderungen auf alle auf der Konsole registrierten Steam-Konten an, sodass eine manuelle Konfiguration der einzelnen Profile überflüssig wird.
 
 ### 🚀 Installationsanleitung:
 1. Speichern Sie die Datei `cartridge_check.py` im Ordner `/home/deck/Documents/`.
