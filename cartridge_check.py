@@ -51,5 +51,3 @@ while True:
                 subprocess.run(["killall", "-9", "steam"], capture_output=True)
         last_state = current_state
     time.sleep(0.1) # Проверка наличия карты 10 раз в секунду
-
-                  
