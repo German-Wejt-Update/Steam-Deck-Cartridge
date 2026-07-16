@@ -2,6 +2,19 @@
 
 A Python script that hides non-Steam shortcuts when the MicroSD card is removed and restores them when it's re-inserted.
 
+=========================================
+
+## ❄️ PROJECT STATUS: FROZEN (As of July 16, 2026)
+
+**IMPORTANT:** The script itself is **fully functional and completely stable**, but **NOT** in the multi-card scenario it was originally designed for. 
+
+* **What works:** It works perfectly fine if you use one dedicated MicroSD card per separate Steam Account.
+* **What is broken (SteamOS Limitation):** It cannot handle multiple hot-swappable cards on a single account. Steam reads `shortcuts.vdf` only once on boot and caches it in RAM. When you swap Card A for Card B, Steam refuses to reload the file and forcefully overwrites your disk changes with stale RAM cache data, creating a mess of unlaunchable "ghost games".
+
+*Development is frozen until Valve provides a native CLI command to reload shortcuts dynamically (e.g., `steam --reload-shortcuts`).*
+
+==========================================
+
 ## 🔗 Project Home
 Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qici4fEK6W)]
 
@@ -34,6 +47,19 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 
 Этот скрипт решает проблему «игр-призраков» для эмуляторов при извлечении MicroSD карты на Steam Deck.
 
+========================================
+
+## ❄️ СТАТУС ПРОЕКТА: ЗАМОРОЖЕН (Актуально на 16 июля 2026 г.)
+
+**ВАЖНО:** Сам по себе скрипт **полностью рабочий и стабильный**, но **НЕ** в том сценарии использования, под который он изначально планировался.
+
+* **Что работает:** Скрипт отлично выполняет свою задачу, если вы используете одну конкретную MicroSD-карту под один отдельный Steam-аккаунт.
+* **Что НЕ работает (Ограничение SteamOS):** Скрипт не может обеспечить «горячую замену» множества разных карт на одном аккаунте. Steam считывает файл `shortcuts.vdf` только один раз при старте и держит его в оперативной памяти. При переходе с карты А на карту Б система затирает изменения скрипта старыми данными из кэша, из-за чего в меню возникает каша из «игр-призраков».
+
+*Проект заморожен до тех пор, пока Valve не добавит официальную команду для принудительного обновления ярлыков (например, `steam --reload-shortcuts`) без перезапуска интерфейса.*
+
+========================================================
+
 🔗 Ссылка на гайд и дискусию на Reddit [https://www.reddit.com/r/SteamDeck/s/g2TiJ3f6Uz]
 
 🔗 Ссылка на видео с демонстрацией работы даного скрипта [https://youtu.be/QmiJuS-9fUQ?is=fYrW_GHFs_qsnqLA]
@@ -61,6 +87,19 @@ Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qic
 ## 🇩🇪 Deutsche Version (German Version)
 
 Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfernen der MicroSD-Karte auf dem Steam Deck.
+
+=========================================
+
+## ❄️ PROJEKTSTATUS: EINGEFROREN (Stand: 16. Juli 2026)
+
+**WICHTIG:** Das Skript selbst ist **voll funktionsfähig und absolut stabil**, aber **NICHT** für das Multi-Card-Szenario, für das es ursprünglich entwickelt wurde.
+
+* **Was funktioniert:** Es läuft perfekt, wenn Sie eine dedizierte MicroSD-Karte pro separatem Steam-Account verwenden.
+* **Was NICHT funktioniert (SteamOS-Einschränkung):** Es unterstützt kein Hot-Swapping mehrerer Karten auf einem einzigen Account. Steam liest die Datei `shortcuts.vdf` nur einmal beim Start und cached sie im RAM. Wenn Sie Karte A gegen Karte B tauschen, überschreibt Steam die Skript-Änderungen stumpf mit alten RAM-Daten, was zu fehlerhaften "Geisterspielen" führt.
+
+*Die Entwicklung pausiert, bis Valve einen offiziellen Befehl zum dynamischen Neuladen von Verknüpfungen (z. B. `steam --reload-shortcuts`) bereitstellt.*
+
+================================================
 
 🔗 Link zum vollständigen Guide und der Diskussion auf Reddit [https://www.reddit.com/r/SteamDeck/s/HEVe8SDjD5]
 
