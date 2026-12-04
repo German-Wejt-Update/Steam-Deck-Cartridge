@@ -1,4 +1,13 @@
-# Cartridge — SD cards as game cartridges for Steam Deck
+<p align="center">
+  <img src="docs/media/banner.png" alt="Cartridge — coming soon" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/status-coming%20soon-ffb028?style=for-the-badge" alt="Coming soon">
+  <img src="https://img.shields.io/badge/Decky%20Loader-plugin-8b5cf6?style=for-the-badge" alt="Decky Loader plugin">
+  <img src="https://img.shields.io/badge/Steam%20Deck-SteamOS-1a9fff?style=for-the-badge&logo=steamdeck&logoColor=white" alt="Steam Deck">
+  <img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="MIT">
+</p>
 
 <p align="center">
   <a href="#english">English</a> · <a href="#russian">Русский</a> · <a href="#german">Deutsch</a>
@@ -13,7 +22,7 @@
 
 <a id="english"></a>
 
-## English
+## English — coming soon
 
 **Cartridge** turns microSD cards into real game cartridges for non-Steam games. Insert a card and its games appear in your library. Pull it out and they are gone. Right in Game Mode, with no extra steps.
 
@@ -31,14 +40,14 @@
 - "Make a cartridge": a card brings its games — with covers — to another person's Deck.
 - Manual emulator choice when the plugin can't find one by itself.
 
-### Status
+### Status: coming soon
 Being tested on a real Steam Deck. The repository will get the plugin, install guide and releases once everything is checked.
 
 ---
 
 <a id="russian"></a>
 
-## Русский
+## Русский — скоро
 
 **Cartridge** превращает microSD-карты в настоящие игровые картриджи для сторонних (non-Steam) игр. Вставил карту — её игры появились в библиотеке. Вынул — исчезли. Прямо в игровом режиме, без лишних шагов.
 
@@ -56,14 +65,14 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 - «Сделать картридж»: карта приносит свои игры вместе с обложками на чужой Дек.
 - Ручной выбор эмулятора, если плагин не нашёл его сам.
 
-### Статус
+### Статус: скоро
 Тестируется на настоящем Steam Deck. Плагин, инструкция по установке и релизы появятся здесь, когда всё будет проверено.
 
 ---
 
 <a id="german"></a>
 
-## Deutsch
+## Deutsch — demnächst
 
 **Cartridge** macht microSD-Karten zu echten Spielmodulen für Nicht-Steam-Spiele. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
 
@@ -81,7 +90,7 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 - „Cartridge erstellen“: eine Karte bringt ihre Spiele samt Covern auf das Deck einer anderen Person.
 - Manuelle Emulatorwahl, wenn das Plugin keinen findet.
 
-### Status
+### Status: demnächst
 Wird auf einem echten Steam Deck getestet. Plugin, Installationsanleitung und Releases erscheinen hier, sobald alles geprüft ist.
 
 ---
