@@ -24,6 +24,8 @@
 
 ## English — coming soon
 
+https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
+
 **Cartridge** turns microSD cards into real game cartridges for non-Steam games. Insert a card and its games appear in your library. Pull it out and they are gone. Right in Game Mode, with no extra steps.
 
 ### What it does
@@ -58,6 +60,8 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 
 ## Русский — скоро
 
+https://github.com/user-attachments/assets/c4ad2f6b-9c74-46a3-b4cf-0d88c115de17
+
 **Cartridge** превращает microSD-карты в настоящие игровые картриджи для сторонних (non-Steam) игр. Вставил карту — её игры появились в библиотеке. Вынул — исчезли. Прямо в игровом режиме, без лишних шагов.
 
 ### Что умеет
@@ -91,6 +95,8 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 <a id="german"></a>
 
 ## Deutsch — demnächst
+
+https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
 
 **Cartridge** macht microSD-Karten zu echten Spielmodulen für Nicht-Steam-Spiele. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
 
