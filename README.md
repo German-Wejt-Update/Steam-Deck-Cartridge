@@ -40,6 +40,13 @@
 - "Make a cartridge": a card brings its games — with covers — to another person's Deck.
 - Manual emulator choice when the plugin can't find one by itself.
 
+### Good to know
+> [!TIP]
+> **After pulling a card out, wait a few seconds before putting it (or another one) back in.** This is only a recommendation, not a requirement — Cartridge also works with an instant swap. The reason is SteamOS itself, not the plugin: the system needs a moment to release the old card, and mounting a new one can take up to 10–15 seconds, especially on large cards. Cartridge simply waits until the system is done, then shows the games.
+
+> [!CAUTION]
+> **Never pull out the SD card or an external drive while a game from it is running.** The game and the emulator read their files and write your saves to that drive right now. Pulling it out will crash the game, and the save or even the card's file system can be damaged. This is how every storage device works (the same goes for any PC or console), not a limit of Cartridge. Close the game first, then swap the card — in Game Mode, without any extra steps.
+
 ### Status: coming soon
 Being tested on a real Steam Deck. The repository will get the plugin, install guide and releases once everything is checked.
 
@@ -65,6 +72,13 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 - «Сделать картридж»: карта приносит свои игры вместе с обложками на чужой Дек.
 - Ручной выбор эмулятора, если плагин не нашёл его сам.
 
+### Полезно знать
+> [!TIP]
+> **Вынув карту, подождите несколько секунд, прежде чем вставлять её же или другую.** Это лишь рекомендация, а не обязательное правило: Cartridge работает и при мгновенной замене. Причина в самой SteamOS, а не в плагине: системе нужно мгновение, чтобы отпустить старую карту, а подключение новой может занять до 10–15 секунд, особенно на больших картах. Cartridge просто дожидается, пока система закончит, и показывает игры.
+
+> [!CAUTION]
+> **Никогда не вынимайте SD-карту или внешний накопитель, пока с него запущена игра.** Игра и эмулятор прямо сейчас читают с этого накопителя свои файлы и пишут на него ваши сохранения. Если его выдернуть, игра вылетит, а сохранение или даже файловая система карты могут повредиться. Так устроен любой накопитель — то же самое будет на любом ПК или консоли, — это не ограничение Cartridge. Сначала закройте игру, потом меняйте карту — прямо в игровом режиме, без лишних шагов.
+
 ### Статус: скоро
 Тестируется на настоящем Steam Deck. Плагин, инструкция по установке и релизы появятся здесь, когда всё будет проверено.
 
@@ -89,6 +103,13 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 - Externe Laufwerke (USB-Sticks, SSDs), die genau wie eine SD-Karte funktionieren.
 - „Cartridge erstellen“: eine Karte bringt ihre Spiele samt Covern auf das Deck einer anderen Person.
 - Manuelle Emulatorwahl, wenn das Plugin keinen findet.
+
+### Gut zu wissen
+> [!TIP]
+> **Nach dem Herausziehen einer Karte ein paar Sekunden warten, bevor du sie (oder eine andere) wieder einsteckst.** Das ist nur eine Empfehlung, keine Pflicht — Cartridge funktioniert auch bei sofortigem Wechsel. Der Grund liegt in SteamOS selbst, nicht im Plugin: das System braucht einen Moment, um die alte Karte freizugeben, und das Einbinden einer neuen kann bis zu 10–15 Sekunden dauern, vor allem bei großen Karten. Cartridge wartet einfach, bis das System fertig ist, und zeigt dann die Spiele.
+
+> [!CAUTION]
+> **Ziehe die SD-Karte oder ein externes Laufwerk niemals heraus, während ein Spiel davon läuft.** Spiel und Emulator lesen gerade ihre Dateien von diesem Laufwerk und schreiben deine Spielstände darauf. Wird es herausgezogen, stürzt das Spiel ab, und der Spielstand oder sogar das Dateisystem der Karte können beschädigt werden. So funktioniert jedes Speichermedium (genauso an jedem PC oder jeder Konsole) — das ist keine Einschränkung von Cartridge. Erst das Spiel schließen, dann die Karte wechseln — direkt im Spielmodus, ohne Zusatzschritte.
 
 ### Status: demnächst
 Wird auf einem echten Steam Deck getestet. Plugin, Installationsanleitung und Releases erscheinen hier, sobald alles geprüft ist.
