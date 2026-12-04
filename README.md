@@ -42,7 +42,9 @@
 
 ### Good to know
 > [!TIP]
-> **After pulling a card out, wait a few seconds before putting it (or another one) back in.** This is only a recommendation, not a requirement — Cartridge also works with an instant swap. The reason is SteamOS itself, not the plugin: the system needs a moment to release the old card, and mounting a new one can take up to 10–15 seconds, especially on large cards. Cartridge simply waits until the system is done, then shows the games.
+> **You don't need to wait between pulling a card out and putting one in** — SteamOS releases a card in about 0.05 seconds. Measured on a real Steam Deck: after you pull a card, its games disappear in about 1.5 seconds.
+> **After inserting, give it a moment.** If the card was pulled out while the Deck was on, SteamOS first checks and repairs the card's file system on the next insertion, and only then makes it available. On a 1.5 TB card this took 11–15 seconds, on a small 2 GB card under 1 second. This is SteamOS itself, not the plugin: Cartridge shows the games 1–2 seconds after the system has made the card available.
+> If a card isn't detected at all, take it out and push it in again until it clicks.
 
 > [!CAUTION]
 > **Never pull out the SD card or an external drive while a game from it is running.** The game and the emulator read their files and write your saves to that drive right now. Pulling it out will crash the game, and the save or even the card's file system can be damaged. This is how every storage device works (the same goes for any PC or console), not a limit of Cartridge. Close the game first, then swap the card — in Game Mode, without any extra steps.
@@ -74,7 +76,9 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 
 ### Полезно знать
 > [!TIP]
-> **Вынув карту, подождите несколько секунд, прежде чем вставлять её же или другую.** Это лишь рекомендация, а не обязательное правило: Cartridge работает и при мгновенной замене. Причина в самой SteamOS, а не в плагине: системе нужно мгновение, чтобы отпустить старую карту, а подключение новой может занять до 10–15 секунд, особенно на больших картах. Cartridge просто дожидается, пока система закончит, и показывает игры.
+> **Между извлечением и вставкой карты ждать не нужно** — SteamOS отпускает карту примерно за 0,05 секунды. Замерено на настоящем Steam Deck: после извлечения игры с карты скрываются примерно за 1,5 секунды.
+> **После вставки дайте системе немного времени.** Если карту вынули при включённом Деке, при следующей вставке SteamOS сначала проверяет и восстанавливает файловую систему карты и только потом подключает её. На карте 1,5 ТБ это заняло 11–15 секунд, на маленькой карте 2 ГБ — меньше секунды. Это работа самой SteamOS, а не плагина: Cartridge показывает игры через 1–2 секунды после того, как система подключила карту.
+> Если карта вообще не определилась — выньте её и вставьте снова до щелчка.
 
 > [!CAUTION]
 > **Никогда не вынимайте SD-карту или внешний накопитель, пока с него запущена игра.** Игра и эмулятор прямо сейчас читают с этого накопителя свои файлы и пишут на него ваши сохранения. Если его выдернуть, игра вылетит, а сохранение или даже файловая система карты могут повредиться. Так устроен любой накопитель — то же самое будет на любом ПК или консоли, — это не ограничение Cartridge. Сначала закройте игру, потом меняйте карту — прямо в игровом режиме, без лишних шагов.
@@ -106,7 +110,9 @@ Being tested on a real Steam Deck. The repository will get the plugin, install g
 
 ### Gut zu wissen
 > [!TIP]
-> **Nach dem Herausziehen einer Karte ein paar Sekunden warten, bevor du sie (oder eine andere) wieder einsteckst.** Das ist nur eine Empfehlung, keine Pflicht — Cartridge funktioniert auch bei sofortigem Wechsel. Der Grund liegt in SteamOS selbst, nicht im Plugin: das System braucht einen Moment, um die alte Karte freizugeben, und das Einbinden einer neuen kann bis zu 10–15 Sekunden dauern, vor allem bei großen Karten. Cartridge wartet einfach, bis das System fertig ist, und zeigt dann die Spiele.
+> **Zwischen Herausziehen und Einstecken musst du nicht warten** — SteamOS gibt eine Karte in etwa 0,05 Sekunden frei. Gemessen auf einem echten Steam Deck: nach dem Herausziehen verschwinden ihre Spiele in etwa 1,5 Sekunden.
+> **Nach dem Einstecken einen Moment Geduld.** Wurde die Karte bei eingeschaltetem Deck herausgezogen, prüft und repariert SteamOS beim nächsten Einstecken zuerst ihr Dateisystem und bindet sie erst danach ein. Bei einer 1,5-TB-Karte dauerte das 11–15 Sekunden, bei einer kleinen 2-GB-Karte unter 1 Sekunde. Das macht SteamOS selbst, nicht das Plugin: Cartridge zeigt die Spiele 1–2 Sekunden, nachdem das System die Karte eingebunden hat.
+> Wird eine Karte gar nicht erkannt, nimm sie heraus und stecke sie erneut ein, bis sie einrastet.
 
 > [!CAUTION]
 > **Ziehe die SD-Karte oder ein externes Laufwerk niemals heraus, während ein Spiel davon läuft.** Spiel und Emulator lesen gerade ihre Dateien von diesem Laufwerk und schreiben deine Spielstände darauf. Wird es herausgezogen, stürzt das Spiel ab, und der Spielstand oder sogar das Dateisystem der Karte können beschädigt werden. So funktioniert jedes Speichermedium (genauso an jedem PC oder jeder Konsole) — das ist keine Einschränkung von Cartridge. Erst das Spiel schließen, dann die Karte wechseln — direkt im Spielmodus, ohne Zusatzschritte.
