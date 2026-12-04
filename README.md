@@ -1,125 +1,93 @@
-# Steam Deck MicroSD "Cartridge" Script
+# Cartridge — SD cards as game cartridges for Steam Deck
 
-A Python script that hides non-Steam shortcuts when the MicroSD card is removed and restores them when it's re-inserted.
+<p align="center">
+  <a href="#english">English</a> · <a href="#russian">Русский</a> · <a href="#german">Deutsch</a>
+</p>
 
-=========================================
-
-## ❄️ PROJECT STATUS: FROZEN (As of July 16, 2026)
-
-**IMPORTANT:** The script itself is **fully functional and completely stable**, but **NOT** in the multi-card scenario it was originally designed for. 
-
-* **What works:** It works perfectly fine if you use one dedicated MicroSD card per separate Steam Account.
-* **What is broken (SteamOS Limitation):** It cannot handle multiple hot-swappable cards on a single account. Steam reads `shortcuts.vdf` only once on boot and caches it in RAM. When you swap Card A for Card B, Steam refuses to reload the file and forcefully overwrites your disk changes with stale RAM cache data, creating a mess of unlaunchable "ghost games".
-
-*Development is frozen until Valve provides a native CLI command to reload shortcuts dynamically (e.g., `steam --reload-shortcuts`).*
-
-==========================================
-
-## 🔗 Project Home
-Full guide and odiscussion on Reddit: [(https://www.reddit.com/r/SteamDeck/s/qici4fEK6W)]
-
-🔗 Link to the YouTube video demonstrating how the script works [https://youtu.be/QmiJuS-9fUQ?is=EMI7-nsYyyKiGOqY]
-
-## ⚙️ How it works:
-
-1. **On Removal:** The script renames the `shortcuts.vdf` file to `.bak`. Steam stops seeing non-Steam games, keeping your library perfectly clean.
-2. **On Insertion:** The script restores the file back to its original name, and the games reappear in the menu.
-3. **Safety:** We do not delete files or modify the system registry. This is just a safe, automated file renaming process.
-4. **Additional Information (SteamOS Specifics):** The script does not automatically transfer or copy non-Steam game shortcuts between accounts, which is the intended system behavior. According to Valve's design, the `shortcuts.vdf` database is isolated for each profile. The script carefully handles the existing files of each user separately, preventing data corruption and clutter in Gaming Mode.
-5. **Multi-account Support & Auto-detection:** The script runs in the background and automatically detects any mounted user memory card on the fly, regardless of its volume label. Immediately after detection, it applies changes to all Steam accounts registered on the console, eliminating the need to configure each profile manually
-
-## 🛠 Installation
-
-1. Save `cartridge_check.py` to `/home/deck/Documents/`.
-2. Create service: `nano ~/.config/systemd/user/cartridge.service`
-3. Paste the service config (see the description above or the Reddit post: [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk])
-4. Run:
-   
-   ```bash
-   systemctl --user daemon-reload
-   systemctl --user enable cartridge.service
-   systemctl --user start cartridge.service
-
-   ```
+> [!NOTE]
+> **Cartridge is now a Decky Loader plugin and is being tested on a real Steam Deck.** The code will be published here after thorough testing — no buggy releases. The old script is archived in [`legacy/`](legacy/).
+> **Cartridge теперь плагин для Decky Loader и проходит тесты на настоящем Steam Deck.** Код появится здесь после тщательной проверки. Старый скрипт — в архиве [`legacy/`](legacy/).
+> **Cartridge ist jetzt ein Decky-Loader-Plugin und wird auf einem echten Steam Deck getestet.** Der Code erscheint hier nach gründlichen Tests. Das alte Skript liegt im Archiv [`legacy/`](legacy/).
 
 ---
-## 🇷🇺 Русская версия (Russian Version)
 
-Этот скрипт решает проблему «игр-призраков» для эмуляторов при извлечении MicroSD карты на Steam Deck.
+<a id="english"></a>
 
-========================================
+## English
 
-## ❄️ СТАТУС ПРОЕКТА: ЗАМОРОЖЕН (Актуально на 16 июля 2026 г.)
+**Cartridge** turns microSD cards into real game cartridges for non-Steam games. Insert a card and its games appear in your library. Pull it out and they are gone. Right in Game Mode, with no extra steps.
 
-**ВАЖНО:** Сам по себе скрипт **полностью рабочий и стабильный**, но **НЕ** в том сценарии использования, под который он изначально планировался.
+### What it does
+- **Hot-swap:** pull the card out and its games hide at once; put it back and they return. No "eject" button, just take the card out.
+- **Any non-Steam games on the card:** emulator ROMs (EmuDeck) and PC game ports.
+- **No Steam ROM Manager needed:** the plugin finds the games and launches them by itself.
+- **New cards:** when a card with new games is inserted, the plugin offers to add them.
+- **Covers:** missing covers are fetched from SteamGridDB. Covers you set yourself are never overwritten.
+- **Family mode (optional):** games from the card are shown to every Steam account on the Deck. When it's off, new games appear only after you confirm.
+- **Safe for SteamOS updates:** the plugin doesn't touch the system core.
 
-* **Что работает:** Скрипт отлично выполняет свою задачу, если вы используете одну конкретную MicroSD-карту под один отдельный Steam-аккаунт.
-* **Что НЕ работает (Ограничение SteamOS):** Скрипт не может обеспечить «горячую замену» множества разных карт на одном аккаунте. Steam считывает файл `shortcuts.vdf` только один раз при старте и держит его в оперативной памяти. При переходе с карты А на карту Б система затирает изменения скрипта старыми данными из кэша, из-за чего в меню возникает каша из «игр-призраков».
+### In progress
+- External drives (USB flash drives, SSDs) working exactly like an SD card.
+- "Make a cartridge": a card brings its games — with covers — to another person's Deck.
+- Manual emulator choice when the plugin can't find one by itself.
 
-*Проект заморожен до тех пор, пока Valve не добавит официальную команду для принудительного обновления ярлыков (например, `steam --reload-shortcuts`) без перезапуска интерфейса.*
-
-========================================================
-
-🔗 Ссылка на гайд и дискусию на Reddit [https://www.reddit.com/r/SteamDeck/s/g2TiJ3f6Uz]
-
-🔗 Ссылка на видео с демонстрацией работы даного скрипта [https://youtu.be/QmiJuS-9fUQ?is=fYrW_GHFs_qsnqLA]
-
-### 🛠 Как это работает:
-1. **При извлечении:** Скрипт переименовывает файл `shortcuts.vdf` в `.bak`. Steam перестает видеть сторонние игры, и библиотека остается чистой.
-2. **При вставке:** Скрипт возвращает файлу исходное имя, и игры снова появляются в меню.
-3. **Безопасность:** Мы не удаляем файлы и не правим реестр, это простая автоматизация переименования.
-4. Дополнительные сведения (Специфика SteamOS): Скрипт не переносит и не копирует ярлыки сторонних игр между аккаунтами автоматически, и это является штатным поведением системы. По логике Valve, база данных shortcuts.vdf изолирована для каждого профиля. Скрипт бережно работает с существующими файлами каждого пользователя отдельно, предотвращая их повреждение и путаницу в игровом режиме.
-5. Мультиаккаунт и автоопределение: Скрипт в фоновом режиме на лету распознаёт подключение любой карты памяти пользователя, независимо от её названия. Сразу после этого он автоматически применяет изменения для всех зарегистрированных на консоли учётных записей Steam, избавляя от необходимости настраивать каждый профиль вручную.
-
-### 🚀 Инструкция:
-1. Сохраните файл `cartridge_check.py` в папку `/home/deck/Documents/`.
-2. Создайте файл автозапуска: `nano ~/.config/systemd/user/cartridge.service`
-3. Вставьте конфиг сервиса (см. описание выше или пост на Reddit [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk])
-4. Активируйте командами:
-   ```bash
-   systemctl --user daemon-reload
-   systemctl --user enable cartridge.service
-   systemctl --user start cartridge.service
-
-   ```
+### Status
+Being tested on a real Steam Deck. The repository will get the plugin, install guide and releases once everything is checked.
 
 ---
-## 🇩🇪 Deutsche Version (German Version)
 
-Dieses Skript löst das Problem der "Geisterspiele" für Emulatoren beim Entfernen der MicroSD-Karte auf dem Steam Deck.
+<a id="russian"></a>
 
-=========================================
+## Русский
 
-## ❄️ PROJEKTSTATUS: EINGEFROREN (Stand: 16. Juli 2026)
+**Cartridge** превращает microSD-карты в настоящие игровые картриджи для сторонних (non-Steam) игр. Вставил карту — её игры появились в библиотеке. Вынул — исчезли. Прямо в игровом режиме, без лишних шагов.
 
-**WICHTIG:** Das Skript selbst ist **voll funktionsfähig und absolut stabil**, aber **NICHT** für das Multi-Card-Szenario, für das es ursprünglich entwickelt wurde.
+### Что умеет
+- **Горячая замена:** вынимаете карту — её игры сразу скрываются; вставляете — возвращаются. Никаких кнопок «извлечь», просто достаёте карту.
+- **Любые сторонние игры на карте:** ROM-ы эмуляторов (EmuDeck) и порты игр для ПК.
+- **Без Steam ROM Manager:** плагин сам находит игры и запускает их.
+- **Новые карты:** если вставить карту с новыми играми, плагин предложит их добавить.
+- **Обложки:** недостающие обложки подтягиваются со SteamGridDB. Обложки, которые вы поставили сами, никогда не перезаписываются.
+- **Семейный режим (по желанию):** игры с карты видны всем аккаунтам Steam на Деке. Если он выключен, новые игры появляются только после вашего подтверждения.
+- **Не боится обновлений SteamOS:** плагин не трогает ядро системы.
 
-* **Was funktioniert:** Es läuft perfekt, wenn Sie eine dedizierte MicroSD-Karte pro separatem Steam-Account verwenden.
-* **Was NICHT funktioniert (SteamOS-Einschränkung):** Es unterstützt kein Hot-Swapping mehrerer Karten auf einem einzigen Account. Steam liest die Datei `shortcuts.vdf` nur einmal beim Start und cached sie im RAM. Wenn Sie Karte A gegen Karte B tauschen, überschreibt Steam die Skript-Änderungen stumpf mit alten RAM-Daten, was zu fehlerhaften "Geisterspielen" führt.
+### В работе
+- Внешние накопители (флешки, SSD) — работают так же, как SD-карта.
+- «Сделать картридж»: карта приносит свои игры вместе с обложками на чужой Дек.
+- Ручной выбор эмулятора, если плагин не нашёл его сам.
 
-*Die Entwicklung pausiert, bis Valve einen offiziellen Befehl zum dynamischen Neuladen von Verknüpfungen (z. B. `steam --reload-shortcuts`) bereitstellt.*
+### Статус
+Тестируется на настоящем Steam Deck. Плагин, инструкция по установке и релизы появятся здесь, когда всё будет проверено.
 
-================================================
+---
 
-🔗 Link zum vollständigen Guide und der Diskussion auf Reddit [https://www.reddit.com/r/SteamDeck/s/HEVe8SDjD5]
+<a id="german"></a>
 
-🔗 Link zum YouTube-Video, das die Funktionsweise des Skripts zeigt [https://youtu.be/QmiJuS-9fUQ?is=U8DomWr60-MhRMRD]
+## Deutsch
 
-### 🛠 Wie es funktioniert:
-1. **Beim Auswerfen:** Das Skript benennt die Datei `shortcuts.vdf` in `.bak` um. Steam erkennt die Drittanbieter-Spiele nicht mehr, und die Bibliothek bleibt sauber.
-2. **Beim Einsetzen:** Das Skript stellt den ursprünglichen Dateinamen wieder her, und die Spiele erscheinen wieder im Menü.
-3. **Sicherheit:** Es werden keine Dateien gelöscht und keine Registry-Einträge geändert. Es ist eine einfache Automatisierung der Dateiumbenennung.
-4. Zusätzliche Informationen (SteamOS-Spezifikationen): Das Skript überträgt oder kopiert Non-Steam-Spielverknüpfungen nicht automatisch zwischen den Konten, was das beabsichtigte Systemverhalten ist. Nach dem Design von Valve ist die shortcuts.vdf-Datenbank für jedes Profil isoliert. Das Skript verarbeitet die vorhandenen Dateien jedes Benutzers separat, um Datenbeschädigungen und Unordnung im Gaming-Modus zu vermeiden.
-5. Multi-Account-Unterstützung & Auto-Erkennung: Das Skript läuft im Hintergrund und erkennt jede gemountete Speicherkarte des Benutzers automatisch im laufenden Betrieb, unabhängig von deren Namen. Sofort nach der Erkennung wendet es die Änderungen auf alle auf der Konsole registrierten Steam-Konten an, sodass eine manuelle Konfiguration der einzelnen Profile überflüssig wird.
+**Cartridge** macht microSD-Karten zu echten Spielmodulen für Nicht-Steam-Spiele. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
 
-### 🚀 Installationsanleitung:
-1. Speichern Sie die Datei `cartridge_check.py` im Ordner `/home/deck/Documents/`.
-2. Erstellen Sie die Autostart-Datei: `nano ~/.config/systemd/user/cartridge.service`
-3. Fügen Sie die Service-Konfiguration ein (siehe Beschreibung oben oder Reddit-Post [https://www.reddit.com/r/SteamDeck/s/pUdQA3EGnk]).
-4. Aktivieren Sie das Skript mit diesen Befehlen:
-   ```bash
-   systemctl --user daemon-reload
-   systemctl --user enable cartridge.service
-   systemctl --user start cartridge.service
-   ```
- 
+### Funktionen
+- **Hot-Swap:** Karte herausziehen — ihre Spiele werden sofort ausgeblendet; wieder einstecken — sie kehren zurück. Keine „Auswerfen“-Taste, einfach die Karte herausnehmen.
+- **Alle Nicht-Steam-Spiele auf der Karte:** Emulator-ROMs (EmuDeck) und PC-Spiele-Ports.
+- **Ohne Steam ROM Manager:** das Plugin findet die Spiele selbst und startet sie.
+- **Neue Karten:** wird eine Karte mit neuen Spielen eingesteckt, bietet das Plugin an, sie hinzuzufügen.
+- **Cover:** fehlende Cover werden von SteamGridDB geholt. Selbst gesetzte Cover werden nie überschrieben.
+- **Familienmodus (optional):** Spiele von der Karte sind für alle Steam-Konten auf dem Deck sichtbar. Ist er aus, erscheinen neue Spiele erst nach deiner Bestätigung.
+- **Sicher bei SteamOS-Updates:** das Plugin greift nicht in den Systemkern ein.
+
+### In Arbeit
+- Externe Laufwerke (USB-Sticks, SSDs), die genau wie eine SD-Karte funktionieren.
+- „Cartridge erstellen“: eine Karte bringt ihre Spiele samt Covern auf das Deck einer anderen Person.
+- Manuelle Emulatorwahl, wenn das Plugin keinen findet.
+
+### Status
+Wird auf einem echten Steam Deck getestet. Plugin, Installationsanleitung und Releases erscheinen hier, sobald alles geprüft ist.
+
+---
+
+### Legacy script
+The original Python script (2026, frozen) is kept in [`legacy/`](legacy/) for history. It is no longer developed and is replaced by the plugin.
+
+### License
+[MIT](LICENSE)
