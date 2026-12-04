@@ -95,6 +95,11 @@ Wird auf einem echten Steam Deck getestet. Plugin, Installationsanleitung und Re
 
 ---
 
+### 🐞 Found a bug? · Нашли ошибку? · Fehler gefunden?
+Please report it here: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/issues/new/choose)** — a short form asks for everything needed (plugin and SteamOS version, what you did, what happened, screenshots, log). One problem per report.
+Пожалуйста, сообщите здесь: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/issues/new/choose)** — короткая форма спросит всё нужное (версии плагина и SteamOS, что делали, что произошло, скриншоты, журнал). Одна проблема — одно сообщение.
+Bitte hier melden: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/issues/new/choose)** — ein kurzes Formular fragt alles Nötige ab. Ein Problem pro Meldung.
+
 ### Legacy script
 The original Python script (2026, frozen) is kept in [`legacy/`](legacy/) for history. It is no longer developed and is replaced by the plugin.
 

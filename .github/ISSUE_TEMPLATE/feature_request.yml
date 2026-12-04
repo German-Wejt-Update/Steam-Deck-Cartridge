@@ -1,0 +1,15 @@
+name: "💡 Idea · Идея · Idee"
+description: "Suggest a feature or an improvement · Предложить функцию или улучшение · Funktion oder Verbesserung vorschlagen"
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What would you like? · Что бы вы хотели? · Was wünschst du dir?"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why, in which situation? · Зачем, в какой ситуации? · Wozu, in welcher Situation?"

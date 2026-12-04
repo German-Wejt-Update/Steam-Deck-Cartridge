@@ -1,0 +1,81 @@
+name: "🐞 Bug report · Сообщить об ошибке · Fehler melden"
+description: "Something in Cartridge doesn't work as expected · Что-то в Cartridge работает не так · Etwas in Cartridge funktioniert nicht richtig"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! The more exact the details, the faster the fix. One problem per report, please.
+        Спасибо за помощь! Чем точнее детали, тем быстрее исправление. Одна проблема — одно сообщение.
+        Danke für die Hilfe! Je genauer die Angaben, desto schneller der Fix. Bitte ein Problem pro Meldung.
+  - type: input
+    id: plugin_version
+    attributes:
+      label: "Cartridge version · Версия плагина · Plugin-Version"
+      description: "Decky → Cartridge → Settings · Decky → Cartridge → Настройки"
+      placeholder: "e.g. 0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: steamos
+    attributes:
+      label: "SteamOS version · Версия SteamOS · SteamOS-Version"
+      description: "Settings → System · Настройки → Система"
+      placeholder: "e.g. 3.7.13 Stable"
+    validations:
+      required: true
+  - type: input
+    id: decky
+    attributes:
+      label: "Decky Loader version · Версия Decky Loader"
+      placeholder: "e.g. 3.1.10"
+  - type: dropdown
+    id: drive
+    attributes:
+      label: "Drive · Накопитель · Laufwerk"
+      options:
+        - "microSD card · microSD-карта · microSD-Karte"
+        - "USB flash drive · Флешка · USB-Stick"
+        - "External SSD/HDD · Внешний SSD/HDD · Externe SSD/HDD"
+        - "Other · Другое · Andere"
+    validations:
+      required: true
+  - type: dropdown
+    id: family
+    attributes:
+      label: "Family mode · Семейный режим · Familienmodus"
+      options:
+        - "Off · Выключен · Aus"
+        - "On · Включён · An"
+        - "Don't know · Не знаю · Weiß nicht"
+  - type: textarea
+    id: steps
+    attributes:
+      label: "What did you do? · Что вы делали? · Was hast du gemacht?"
+      description: "Step by step · По шагам · Schritt für Schritt"
+      placeholder: |
+        1. Inserted the card with … games
+        2. Opened …
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "What happened, and what did you expect? · Что произошло и что ожидали? · Was ist passiert, was hast du erwartet?"
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: "Screenshots, video, log · Скриншоты, видео, журнал · Screenshots, Video, Protokoll"
+      description: "Drag files here. The plugin log can be saved in Cartridge settings. · Перетащите файлы сюда. Журнал плагина сохраняется в настройках Cartridge. · Dateien hierher ziehen. Das Plugin-Protokoll lässt sich in den Cartridge-Einstellungen speichern."
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Checks · Проверки · Prüfungen"
+      options:
+        - label: "The card / drive is fully inserted and reads fine in the file manager · Карта / накопитель вставлены до щелчка и нормально читаются в файловом менеджере · Karte / Laufwerk ist richtig eingesteckt und im Dateimanager lesbar"
+          required: true
+        - label: "I use the latest Cartridge version · У меня последняя версия Cartridge · Ich nutze die neueste Cartridge-Version"
