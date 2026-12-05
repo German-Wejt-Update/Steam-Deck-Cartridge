@@ -1,0 +1,999 @@
+"""Методы для экранов плагина (без Decky, чтобы тестировать). main.py лишь пробрасывает их фронтенду.
+
+Make    — «Сделать картридж»: предпросмотр и запись манифеста + обложек на СВОЮ вставленную карту.
+Prompt  — «Чужая карта»: игры из манифеста (только с ROM на карте) + чем запускать на ЭТОМ Деке; ответ запоминается.
+Migrate — «Первый запуск»: какие уже скрытые в Steam игры — с карт (их можно доверить плагину), остальные не трогаем.
+"""
+import collections
+import json
+import os
+import threading
+import time
+
+from . import accounts as acc_mod
+from . import cards as cards_mod
+from . import cuefix
+from . import db as db_mod
+from . import drives
+from . import emulators
+from . import emupick
+from . import folders
+from . import manifest as mf
+from . import newgames
+from . import reconcile
+from . import sgdb
+from .settings import Settings
+from .shortcuts import read_shortcuts, VdfError
+
+
+SLOT_GRACE = 60          # с: столько ждём, пока SteamOS проверит (e2fsck) и смонтирует карту
+NO_PART_GRACE = 8        # с: диск без разделов дольше этого — ядро карту не прочитало
+
+
+class Backend:
+    def __init__(self, env, settings: Settings = None, emu_kw=None):
+        self.env = env
+        self.settings = settings or Settings(env.data_dir)
+        self.emu_kw = emu_kw or {}
+        self.writing = False                     # идёт запись на карту (make_write)
+        self._write_lock = threading.Lock()
+        self._slot_seen = {}                     # dev → когда впервые замечена несмонтированной (monotonic)
+        # «Не сейчас» / «Назад»: {карта: ID монтирования} — не спрашивать только в ЭТУ вставку (0.3.8: по номеру
+        # вставки, а не по наличию карты — быстрое вынуть/вставить между сверками тоже сбрасывает)
+        # 0.3.21 (решение пользователя 05.12.2026): «не сейчас» и снятые галочки — СВОИ у каждого аккаунта,
+        # ключ snooze_key(карта, аккаунт); действуют до следующей вставки (ID монтирования), как раньше.
+        self.snoozed = {}                        # {snooze_key: ID монтирования}
+        self.later = {}                          # 0.3.19: {snooze_key: (ID монтирования, {ключи игр})} — снятые галочки
+        self.last_offers = None                  # последний расчёт «Найдены новые игры» (на каждой сверке)
+        self.clock = time.monotonic
+        self._claims = {}                        # 0.3.2: (аккаунт, карта, ключ игры) → (token, время): «создаю ярлык»
+        self._claim_lock = threading.Lock()
+        self._claim_seq = 0
+        self.art_tried = {}                      # 0.3.2: (аккаунт, appid, вид, источник) → время попытки (обложки)
+
+    def slots_pending(self):
+        """Вставленные, но не смонтированные карты (наблюдение 29.11.2026: e2fsck SteamOS ~11 с; vfat SteamOS
+        не монтирует; карта, которую ядро не прочитало). Состояния:
+          checking     — ждём SteamOS (fsck + монтирование), до SLOT_GRACE с;
+          not_mounted  — раздел есть, но SteamOS его так и не смонтировал (fstype — для подсказки);
+          unreadable   — диск без разделов дольше NO_PART_GRACE с: переставить карту."""
+        now = self.clock()
+        cur = cards_mod.unmounted_slots(self.env.sys_block, self.env.mountinfo, self.env.udev_data)
+        self._slot_seen = {s["dev"]: self._slot_seen.get(s["dev"], now) for s in cur}
+        out = []
+        for s in cur:
+            age = now - self._slot_seen[s["dev"]]
+            if s["kind"] == "system":
+                state = "system"                         # 0.3.9: загрузочный носитель ОС — сразу, без ожидания
+            elif s["kind"] == "no_partition":
+                state = "unreadable" if age >= NO_PART_GRACE else "checking"
+            else:
+                state = "not_mounted" if age >= SLOT_GRACE else "checking"
+            out.append({"dev": s["dev"], "state": state, "fstype": s["fstype"], "label": s["label"],
+                        "seconds": int(age), "reason": s.get("reason", ""), "bus": s.get("bus", "")})
+        return out
+
+    # --- общее
+    def _card(self, uuid):
+        for c in cards_mod.env_cards(self.env):
+            if c["uuid"] == uuid:
+                return c
+        raise ValueError("card not mounted")
+
+    def _account(self):
+        acc = acc_mod.current_account(self.env.steam_root)
+        if not acc:
+            raise ValueError("no account")
+        return acc
+
+    def cards_info(self):
+        """Для главного экрана: карты + своя/чужая + нужно ли спросить."""
+        acc = acc_mod.current_account(self.env.steam_root)
+        out = []
+        for c in cards_mod.env_cards(self.env):
+            m, _ = mf.read(c["mount"])
+            foreign = mf.is_foreign(m, self.settings.data["deck_id"])
+            new_count = 0
+            if self.last_offers is not None:         # 0.3.0: по расчёту «новых игр» (манифест + папки)
+                # 0.3.8: панель — «Новые игры: N → Добавить» (в т.ч. после «Назад»/«Не сейчас» в окне)
+                new_count = sum(o["count"] for o in self.last_offers
+                                if o["uuid"] == c["uuid"] and o["mode"] in ("ask", "snoozed"))
+                ask = new_count > 0
+            else:
+                ask = bool(m) and foreign and acc is not None and self.settings.answer(c["uuid"], acc) is None \
+                    and self.settings.data["ask_foreign"]
+            out.append({"uuid": c["uuid"], "label": c["label"], "manifest": bool(m), "foreign": foreign,
+                        "games_on_card": len(m["games"]) if m else 0, "ask": ask, "new_count": new_count,
+                        "bus": c.get("bus", ""), "approved": True,
+                        **disk_usage(c["mount"])})
+        for d in self.drives_pending():              # 0.3.18: внешний без согласия — в панели, но не картридж
+            out.append({"uuid": d["uuid"], "label": d["label"], "manifest": False, "foreign": False,
+                        "games_on_card": 0, "ask": False, "new_count": 0, "bus": "usb", "approved": False,
+                        "total": d["total"], "used": d["used"]})
+        return out
+
+    # --- 0.3.18: внешние накопители — согласие (CORE_LOGIC §3 «решения Деки», §4 «накопитель одобрен»)
+    def drives_pending(self):
+        """Вставленные внешние накопители без согласия: [{uuid, label, mount_id, games, total, used}].
+        Только чтение (статистика ФС + список игр из кэша сканирования); на накопитель ничего не пишется."""
+        _, waiting = drives.split(cards_mod.env_cards(self.env, approved_only=False), self.env.data_dir)
+        out = []
+        for c in waiting:
+            try:
+                n = sum(self._card_systems(c).values())
+            except OSError:
+                n = 0
+            out.append({"uuid": c["uuid"], "label": c["label"], "mount_id": c.get("mount_id", ""), "games": n,
+                        **disk_usage(c["mount"])})
+        return out
+
+    def drive_approve(self, uuid):
+        """«Использовать как картридж»: согласие на ЭТОТ накопитель — навсегда, для всех аккаунтов.
+        Эта вставка — «не сейчас» для автодобавления: окно «Найден картридж» фронтенд открывает сам, сразу."""
+        c = next((x for x in cards_mod.env_cards(self.env, approved_only=False) if x["uuid"] == uuid), None)
+        if c is None:
+            raise ValueError("card not mounted")
+        if not drives.is_external(c):
+            return {"ok": True, "new": False}
+        new = drives.approve(self.env.data_dir, uuid)
+        self.snoozed[newgames.snooze_key(uuid, acc_mod.current_account(self.env.steam_root))] = c.get("mount_id", "")
+        return {"ok": True, "new": new}
+
+    # --- «Сделать картридж»
+    def make_preview(self, uuid):
+        c, acc = self._card(uuid), self._account()
+        db = db_mod.load(self.env.db_path)
+        allg = mf.card_games(db, uuid, acc, c["mount"], self._shortcuts(acc))
+        # шаг 4: «эмулятор не поддерживается: <имя exe>» — такие игры в картридж не попадают
+        unsupported = [{"name": g["name"], "exe": g["unsupported"]} for g in allg if g["unsupported"]]
+        games = [g for g in allg if not g["unsupported"]]
+        for g in games:
+            g["art"] = sorted(mf.find_art(self.env.steam_root, acc, g["appid"]))
+            del g["appid"], g["unsupported"]
+        return {"label": c["label"], "games": games, "with_art": sum(1 for g in games if g["art"]),
+                "systems": sorted({g["system"] for g in games}), "unsupported": unsupported,
+                "external": drives.is_external(c)}          # 0.3.20: подписи «накопитель», а не «карта»
+
+    def _shortcuts(self, account):
+        """{appid: ярлык} аккаунта из shortcuts.vdf (только чтение). Ошибка чтения → {} (эмулятор не определён)."""
+        path = acc_mod.shortcuts_path(self.env.steam_root, account)
+        try:
+            items = reconcile.read_items(self.env, path, db_mod.load(self.env.db_path), cards_mod.env_cards(self.env)) if os.path.isfile(path) else []
+        except (OSError, VdfError):
+            return {}
+        return {sc["appid"]: sc for sc in items}
+
+    def make_write(self, uuid, rels, with_art=True, sgdb_missing=False):
+        """Единственная запись на карту — только по кнопке. Пока идёт — writing=True (панель: «не вынимай»)."""
+        with self._write_lock:
+            if self.writing:
+                raise ValueError("busy")
+            self.writing = True
+        try:
+            c, acc = self._card(uuid), self._account()
+            db = db_mod.load(self.env.db_path)
+            manifest, files = mf.build(db, uuid, acc, c["mount"], self.env.steam_root, self.settings.data["deck_id"],
+                                       set(rels), with_art, self._shortcuts(acc))
+            if with_art and sgdb_missing:                # «Недостающие — найти на SteamGridDB»: скачать ДО записи
+                self._sgdb_fill(manifest, files)
+            written = mf.write(c["mount"], manifest, files)
+            return {"games": len(manifest["games"]), "art": len(files), "written": written,
+                    "external": drives.is_external(c)}             # 0.3.21: журнал панели — «drive»
+        finally:
+            self.writing = False
+
+    # --- «Чужая карта»
+    def foreign_games(self, uuid):
+        c = self._card(uuid)
+        m, errors = mf.read(c["mount"])
+        if not m:
+            return {"games": [], "errors": errors}
+        acc = acc_mod.current_account(self.env.steam_root)
+        d = db_mod.load(self.env.db_path)
+        games = []
+        kw = self._emu_kw()
+        explained = []
+        for g in m["games"]:
+            sc = emulators.shortcut_for(g, c["mount"], rom_abs=cuefix.effective_rom(self.env.data_dir, uuid, c["mount"], g["rom"])
+                                        if mf.safe_rel(g.get("rom")) else None, **kw)
+            why = emulators.explain(g, **kw)
+            explained.append(why)
+            games.append({"name": g["name"], "system": g["system"], "rom": g["rom"], "shortcut": sc,
+                          "needs_emulator": sc is None, "art": g["art"], "emulator": why["emulator"],
+                          "missing": why["missing"], "install_only": why["install_only"],
+                          "existing_appid": self.existing_shortcut(acc, uuid, g["rom"], d) if acc else None,
+                          "removed": bool(acc) and self.game_removed(acc, uuid, g["rom"], d)})
+        return {"label": c["label"], "games": games, "errors": errors[:20], "needs": emulators.summary(explained)}
+
+    def _emu_kw(self):
+        """Параметры поиска эмуляторов + СВОИ карты (лаунчеры EmuDeck — скрипты: с чужой карты не берём).
+        Своя карта: смонтирована, нет чужого манифеста и в базе есть ярлыки этого Дека на её ROM."""
+        man = emupick.manual(self.settings)                 # 0.3.3: ручной путь (только этот Дек) важнее автопоиска
+        if "trusted_mounts" in self.emu_kw:
+            return dict(self.emu_kw, manual=man)
+        d = db_mod.load(self.env.db_path)
+        own = []
+        for c in cards_mod.env_cards(self.env):
+            m, _ = mf.read(c["mount"])
+            if newgames.is_own(m, d, c["uuid"], self.settings.data["deck_id"]):
+                own.append(c["mount"])
+        return dict(self.emu_kw, trusted_mounts=tuple(own), manual=man)
+
+    # --- учёт игр (0.3.0): без дублей, AppID сразу в базу, «удалено вручную — не возвращать»
+    # 0.3.2: «та же игра» = тот же ключ игры (folders.game_key): .cue и .bin.ecm одной игры — одна игра.
+    def _vdf_items(self, account):
+        path = acc_mod.shortcuts_path(self.env.steam_root, account)
+        try:
+            return reconcile.read_items(self.env, path, db_mod.load(self.env.db_path), cards_mod.env_cards(self.env)) if os.path.isfile(path) else []
+        except (OSError, VdfError):
+            return []
+
+    def existing_shortcut(self, account, uuid, rel, db=None, items=None, cards=None, idx=None):
+        """Уже есть ярлык этого аккаунта на эту игру (тот же ROM или другой файл той же игры; свой, от SRM, любой)?
+        → AppID или None. Этап 11: база — через reconcile.game_shortcut (игра на ЛЮБОМ накопителе, вставленном или
+        нет); затем shortcuts.vdf аккаунта (SRM мог только что записать)."""
+        db = db if db is not None else db_mod.load(self.env.db_path)
+        key = folders.game_key(rel)
+        aid = reconcile.game_shortcut(db, account, uuid, rel, idx)["appid"]
+        if aid is not None:
+            return aid
+        items = self._vdf_items(account) if items is None else items     # 0.3.6: candidates читает vdf один раз
+        if not items:
+            return None
+        cards = cards_mod.env_cards(self.env) if cards is None else cards
+        for sc in items:
+            if not sc["rom"]:
+                continue
+            u2, r2 = cards_mod.split_card_path(sc["rom"], cards, self.env.media_root)
+            if u2 == uuid and r2 and folders.game_key(r2) == key:
+                return sc["appid"]
+        return None
+
+    def game_removed(self, account, uuid, rel, db, idx=None):
+        """Пользователь сам удалил ярлык этой ИГРЫ (этап 11: на любом накопителе) и живого ярлыка на неё нет."""
+        return reconcile.game_shortcut(db, account, uuid, rel, idx)["removed"]
+
+    CLAIM_TTL = 120                              # с: столько живёт резерв «создаю ярлык» (AddShortcut + register)
+
+    def claim_add(self, uuid, rel):
+        """0.3.2: ОБЯЗАТЕЛЬНЫЙ шаг перед AddShortcut. Один живой ярлык на игру на аккаунт:
+          ярлык уже есть (база / shortcuts.vdf, этот файл или другой файл той же игры) → {"existing": appid};
+          игру сейчас уже добавляют (другое окно, автодобавление, двойное нажатие) → ошибка "busy";
+          иначе — резерв {"token": …}: до register_shortcut/release_claim вторую копию создать нельзя."""
+        acc = self._account()
+        rel = mf.safe_rel(rel)
+        if not rel:
+            raise ValueError("bad shortcut")
+        c = self._card(uuid)
+        if not reconcile.rom_exists(c["mount"], rel):
+            raise ValueError("rom not on card")
+        d = db_mod.load(self.env.db_path)
+        if self.game_removed(acc, uuid, rel, d):
+            raise ValueError("removed by user")
+        ex = self.existing_shortcut(acc, uuid, rel, d)
+        if ex is not None:
+            return {"existing": ex}
+        key = (acc, uuid, folders.game_key(rel))
+        now = self.clock()
+        with self._claim_lock:
+            self._claims = {k: v for k, v in self._claims.items() if now - v[1] < self.CLAIM_TTL}
+            if key in self._claims:
+                raise ValueError("busy")
+            self._claim_seq += 1
+            token = "%d-%x" % (self._claim_seq, int(now * 1000) & 0xffffffff)
+            self._claims[key] = (token, now)
+        return {"token": token}
+
+    def release_claim(self, token):
+        """AddShortcut не удался → снять резерв (иначе он сам истечёт через CLAIM_TTL)."""
+        with self._claim_lock:
+            self._claims = {k: v for k, v in self._claims.items() if v[0] != token}
+        return True
+
+    def mark_created(self, appid, account=None):
+        """Сборка 1: фронтенд создал ярлык (AddShortcut вернул AppID) — запомнить ДО привязки к игре: если привязка
+        сорвётся (накопитель вынули), этот ярлык всё равно известен как созданный плагином (слияние дублей)."""
+        acc = self._account()
+        if account is not None and str(account) != acc:
+            raise ValueError("account mismatch")
+        if not isinstance(appid, int) or isinstance(appid, bool) or not 0 < appid < 2**32:
+            raise ValueError("bad shortcut")
+        d = db_mod.load(self.env.db_path)
+        db_mod.mark_created(d, acc, appid)
+        db_mod.save(self.env.db_path, d)
+        return True
+
+    def register_shortcut(self, uuid, rel, appid, account=None, name="", token=None):
+        """Steam выдал AppID (AddShortcut) или нашёлся существующий ярлык → сразу в базу (до записи vdf Steam'ом).
+        0.3.2: у аккаунта уже есть ДРУГОЙ живой ярлык на эту игру → ошибка "duplicate" (фронтенд убирает только что
+        созданную копию). Игру резервирует ДРУГОЙ вызов (чужой token) → тоже "duplicate"."""
+        acc = self._account()
+        if account is not None and str(account) != acc:
+            raise ValueError("account mismatch")
+        rel = mf.safe_rel(rel)
+        if not rel or not isinstance(appid, int) or isinstance(appid, bool) or not 0 < appid < 2**32:
+            raise ValueError("bad shortcut")
+        c = self._card(uuid)
+        if not reconcile.rom_exists(c["mount"], rel):
+            raise ValueError("rom not on card")
+        d = db_mod.load(self.env.db_path)
+        old = db_mod.entry(d, uuid, rel, acc)
+        if old and old.get("removed"):
+            raise ValueError("removed by user")              # вернуть можно только через forget_removed
+        key = (acc, uuid, folders.game_key(rel))
+        with self._claim_lock:
+            held = self._claims.get(key)
+            if held and held[0] != token and self.clock() - held[1] < self.CLAIM_TTL:
+                raise ValueError("duplicate")
+            ex = self.existing_shortcut(acc, uuid, rel, d)
+            if ex is not None and ex != appid and appid not in db_mod.live_appids(old):
+                raise ValueError("duplicate")
+            self._claims.pop(key, None)
+        if old and appid in db_mod.live_appids(old) and appid != old.get("appid"):
+            return appid                                     # уже известная копия — основной не меняем
+        if old is None and ex == appid and db_mod.appid_for(d, uuid, rel, acc) is None:
+            for r2 in d["cards"].get(uuid, {}).get("games", {}):
+                if folders.game_key(r2) == key[2] and db_mod.appid_for(d, uuid, r2, acc) == appid:
+                    return appid                             # ярлык другого файла той же игры — уже учтён
+            if appid not in db_mod.created(d, acc):
+                # этап 11: привязка УЖЕ существующего ярлыка (с другого накопителя / SRM / пользователя) — это не
+                # ярлык плагина: без отметки added, иначе уборка дублей могла бы счесть его своим и убрать.
+                db_mod.set_appid(d, uuid, rel, acc, appid, str(name or "")[:mf.MAX_NAME], seen=True)
+                db_mod.save(self.env.db_path, d)
+                return appid
+        seen = bool(old and old.get("appid") == appid and old.get("seen"))
+        db_mod.set_appid(d, uuid, rel, acc, appid, str(name or "")[:mf.MAX_NAME], seen=seen,
+                         added=None if seen else int(time.time()))
+        db_mod.save(self.env.db_path, d)
+        return appid
+
+    def duplicates(self):
+        """0.3.2: лишние копии ярлыков ТЕКУЩЕГО аккаунта (любого) на игры с карт. Только расчёт, ничего не удаляет.
+        → [{uuid, rel, name, keep, remove: [appid…], kind}], kind:
+             same_rom  — несколько ярлыков на один и тот же файл ROM (keep — тот, что в базе);
+             same_game — ярлыки на разные файлы одной игры (.cue и .bin.ecm): keep — ярлык, привязанный к файлу
+                         из картриджа/основного файла; без уверенности keep=None (решает пользователь)."""
+        acc = self._account()
+        d = db_mod.load(self.env.db_path)
+        out = []
+        for uuid, c in sorted(d["cards"].items()):
+            by_key = {}
+            for rel, g in sorted(c["games"].items()):
+                e = g["accounts"].get(acc)
+                ids = db_mod.live_appids(e)
+                if not ids:
+                    continue
+                if len(ids) > 1:
+                    out.append({"uuid": uuid, "rel": rel, "name": g["name"], "keep": ids[0],
+                                "remove": sorted(ids[1:]), "kind": "same_rom"})
+                by_key.setdefault(folders.game_key(rel), []).append((rel, ids[0], g["name"]))
+            for key, lst in sorted(by_key.items()):
+                prim = sorted({x[1] for x in lst})
+                if len(prim) < 2:
+                    continue
+                out.append({"uuid": uuid, "rel": lst[0][0], "name": next((x[2] for x in lst if x[2]), ""),
+                            "keep": None, "remove": [], "candidates": [{"rel": r, "appid": a} for r, a, _ in lst],
+                            "kind": "same_game"})
+        return out
+
+    def plan_remove_duplicates(self, appids):
+        """Перед удалением по нажатию пользователя: оставить из appids ТОЛЬКО лишние копии текущего аккаунта.
+        Основной ярлык (keep) и всё, чего нет в списке копий, — отбрасывается. Для same_game нельзя убрать все
+        ярлыки игры: хотя бы один остаётся. → [appid…] (удаляет фронтенд функцией Steam, файлы Steam не пишем)."""
+        want = set()
+        for x in appids or []:
+            if isinstance(x, int) and not isinstance(x, bool) and 0 < x < 2**32:
+                want.add(x)
+        ok = set()
+        groups = self.duplicates()
+        protected = {g["keep"] for g in groups if g["kind"] == "same_rom"}      # основной ярлык ROM — никогда
+        for grp in groups:
+            if grp["kind"] == "same_rom":
+                ok |= want & set(grp["remove"])
+            else:
+                ids = [x["appid"] for x in grp["candidates"]]
+                chosen = [a for a in ids if a in want]
+                if len(chosen) < len(ids):
+                    ok |= set(chosen) - protected
+        return sorted(ok)
+
+    def forget_removed(self, uuid, rel):
+        """Явное «Добавить снова» для игры, ярлык которой пользователь удалил сам."""
+        acc = self._account()
+        d = db_mod.load(self.env.db_path)
+        ok = db_mod.forget_removed(d, uuid, rel, acc)
+        if ok:
+            db_mod.save(self.env.db_path, d)
+        return ok
+
+    def removed_games(self):
+        return db_mod.removed_list(db_mod.load(self.env.db_path), self._account())
+
+    # --- обложки SteamGridDB (шаг 8)
+    # --- 0.3.7: «на SteamGridDB нет статичной картинки этого вида» — помним (файл в папке данных), слот остаётся
+    # пустым, повторно не спрашиваем (раньше — каждые ART_RETRY = 10 мин). Ошибка сети — это НЕ «нет»: повтор как раньше.
+    SGDB_NONE_TTL = 30 * 24 * 3600               # с: через месяц спросим снова (на SGDB могли добавить картинку)
+    SGDB_NONE_MAX = 5000
+
+    def _sgdb_none_path(self):
+        return os.path.join(self.env.data_dir, "sgdb_none.json")
+
+    def _sgdb_none(self):
+        try:
+            with open(self._sgdb_none_path()) as f:
+                d = json.load(f)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def _sgdb_name(name):
+        return " ".join(str(name or "").lower().split())[:mf.MAX_NAME]
+
+    def sgdb_skip(self, name, kinds):
+        """Виды, про которые SGDB уже ответил «нет статичной картинки» (и срок не вышел)."""
+        now = time.time()
+        e = self._sgdb_none().get(self._sgdb_name(name), {})
+        return {k for k in kinds if isinstance(e.get(k), (int, float)) and now - e[k] < self.SGDB_NONE_TTL}
+
+    def sgdb_mark_none(self, name, kinds):
+        if not kinds:
+            return
+        d = self._sgdb_none()
+        e = d.setdefault(self._sgdb_name(name), {})
+        now = int(time.time())
+        for k in kinds:
+            e[k] = now
+        if len(d) > self.SGDB_NONE_MAX:
+            d = dict(sorted(d.items(), key=lambda kv: -max(kv[1].values() or [0]))[:self.SGDB_NONE_MAX])
+        os.makedirs(self.env.data_dir, exist_ok=True)
+        tmp = self._sgdb_none_path() + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(d, f)
+        os.replace(tmp, self._sgdb_none_path())
+
+    def sgdb_art(self, name, kinds, opener=None):
+        """Недостающие обложки для игры по названию. Только если настройка ВКЛ и ключ есть. → {kind: {b64, ext}}."""
+        if not self.settings.data["sgdb"]:
+            raise ValueError("sgdb_off")
+        key = sgdb.read_key(self.settings.key_path)
+        if not key:
+            raise ValueError("sgdb_no_key")
+        kinds = [k for k in kinds if k in sgdb.KINDS][:5]
+        skip = self.sgdb_skip(name, kinds)
+        kinds = [k for k in kinds if k not in skip]
+        if not kinds:
+            return {}
+        got, status = self._sgdb_fetch(key, name, kinds, opener or self.sgdb_opener)
+        errs = [v for v in status.values() if v not in sgdb.NONE_CODES and v != "ok"]
+        if not got and errs:
+            raise ValueError("sgdb_" + errs[0])
+        return got
+
+    # 0.3.15: строки журнала «sgdb art: <имя> grid_p=ok … logo=http:400» (main.py пишет и очищает). Без ключа и адресов.
+    def _sgdb_fetch(self, key, name, kinds, opener):
+        """Один запрос игры к SGDB: картинки + итог по видам; «нет картинки» (в т.ч. 400/404 на вид) — в память,
+        чтобы не спрашивать каждые 10 мин. Ошибка ключа/поиска → ValueError("sgdb_<код>")."""
+        name = str(name or "")
+        try:
+            got, status = sgdb.fetch_art_report(key, name, kinds, opener)
+        except sgdb.SgdbError as e:
+            self._art_note(name, {k: str(e) for k in kinds})
+            raise ValueError("sgdb_" + str(e)) from None
+        self.sgdb_mark_none(name, [k for k, v in status.items() if v in sgdb.NONE_CODES])
+        self._art_note(name, status)
+        return got, status
+
+    def _art_note(self, name, status):
+        if not hasattr(self, "art_log"):
+            self.art_log = []
+        if len(self.art_log) < 50:
+            self.art_log.append("sgdb art: %s %s" % (name[:80], " ".join("%s=%s" % kv for kv in sorted(status.items()))))
+
+    sgdb_opener = None                           # тесты подставляют поддельную сеть
+    # 0.3.8: ключ SteamGridDB. Фронтенду — только 4 последних символа и итог проверки; ключ целиком — никогда
+    # (ни в ответах, ни в журнале, ни в тексте ошибок).
+    key_home = os.path.expanduser("~")          # main.py подставляет домашнюю папку Decky (DECKY_USER_HOME)
+    KEY_FILE_MAX = 4096
+    # 0.3.9: журнал 01.12 — «key_file_missing» ×12, а файл лежал в ~/Desktop (Dolphin «Рабочий стол» = ~/Desktop;
+    # имя верное, не .txt.txt). Ищем в домашней папке, на рабочем столе, в Загрузках и Документах; имя — и с
+    # лишним «.txt» (Dolphin мог добавить расширение сам). Файл только читается — удаляет пользователь.
+    KEY_FILE_DIRS = ("", "Desktop", "Рабочий стол", "Downloads", "Загрузки", "Documents", "Документы")
+    KEY_FILE_NAMES = ("cartridge_key.txt", "cartridge_key.txt.txt", "cartridge_key")
+
+    def key_files(self):
+        return [os.path.join(self.key_home, d, n) for d in self.KEY_FILE_DIRS for n in self.KEY_FILE_NAMES]
+
+    def _key_result(self, check=True):
+        key = sgdb.read_key(self.settings.key_path)
+        r = {"tail": self.settings.key_tail() if key else "", "check": "none" if not key else "skip"}
+        if key and check:
+            r["check"], why = sgdb.check_key_why(key, self.sgdb_opener)
+            if why:
+                r["why"] = why                       # тип ошибки (net:SSLCertVerificationError…), без ключа и адреса
+        return r
+
+    def sgdb_key_set(self, raw):
+        """Из поля / буфера / телефона: только 32 hex (обрезка пробелов и \n), сохранить (0600), проверить запросом."""
+        self.settings.set_sgdb_key(sgdb.clean_key(raw))
+        return self._key_result()
+
+    def sgdb_key_from_file(self):
+        """Первый найденный cartridge_key.txt (см. KEY_FILE_DIRS). Файл только читается — удаляет пользователь."""
+        path = next((p for p in self.key_files() if os.path.lexists(p)), None)
+        if path is None:
+            raise ValueError("key_file_missing")
+        try:
+            st = os.stat(path)
+            if not os.path.isfile(path) or st.st_size > self.KEY_FILE_MAX:
+                raise ValueError("key_file_bad")
+            with open(path, encoding="utf-8", errors="replace") as f:
+                raw = f.read(self.KEY_FILE_MAX)
+        except OSError:
+            raise ValueError("key_file_bad") from None
+        r = self.sgdb_key_set(raw)
+        r["file"] = path
+        return r
+
+    # 0.3.9: «Ввести ключ с телефона» — QR + одноразовый сервер в локальной сети (scm/keyserver.py).
+    key_server_ip = None                         # тесты подставляют 127.0.0.1
+
+    def key_phone_start(self, texts=None):
+        from . import keyserver, qr
+        ks = getattr(self, "_keyserver", None)
+        if ks is None:
+            ks = self._keyserver = keyserver.KeyServer(self.sgdb_key_set, ip=self.key_server_ip)
+        r = ks.start(texts)                      # texts — страница телефона на языке плагина (от фронтенда)
+        if r.get("url"):
+            r["qr"] = ["".join(map(str, row)) for row in qr.encode(r["url"])[0]]
+        return r
+
+    def key_phone_status(self):
+        ks = getattr(self, "_keyserver", None)
+        return ks.status() if ks else {"state": "off", "left": 0}
+
+    def key_phone_stop(self):
+        ks = getattr(self, "_keyserver", None)
+        if ks:
+            ks.stop()
+        return self.key_phone_status()
+
+    def sgdb_key_check(self):
+        return self._key_result()
+
+    def sgdb_key_clear(self):
+        self.settings.set_sgdb_key("")
+        r = self._key_result(check=False)
+        r["check"] = "skip"
+        return r
+    SGDB_MAX_GAMES = 100
+
+    def _sgdb_fill(self, manifest, files):
+        """Для «Сделать картридж»: недостающие виды обложек из SteamGridDB → в files как байты (на карту — в
+        .cartridge/art, как обычные). Ошибка сети — игра остаётся без обложки, запись не прерывается."""
+        import base64
+        import hashlib
+        n = 0
+        for e in manifest["games"]:
+            missing = [k for k in ("grid_p", "grid", "hero", "logo") if k not in e["art"]]
+            if not missing or n >= self.SGDB_MAX_GAMES:
+                continue
+            n += 1
+            try:
+                got = self.sgdb_art(e["name"], missing)
+            except ValueError as err:
+                if str(err) in ("sgdb_off", "sgdb_no_key"):
+                    return
+                continue
+            key = hashlib.sha1(e["rom"].encode()).hexdigest()[:16]
+            for kind, img in got.items():
+                dst = "%s/%s_%s.%s" % (mf.ART, key, kind, img["ext"])
+                files[dst] = base64.b64decode(img["b64"])
+                e["art"][kind] = dst
+
+    # --- 0.3.2: обложки для УЖЕ добавленных ярлыков (любого аккаунта) — автоматически, только где их нет
+    ART_BATCH = 12                               # картинок за один проход (остальное — на следующей сверке)
+    ART_BATCH_BYTES = 24 * 1024 * 1024
+    ART_SGDB_GAMES = 2                           # игр за проход, для которых идём в SteamGridDB (сеть)
+    ART_RETRY = 600                              # с: тот же вид из того же источника раньше не пробуем снова
+    # 0.3.3: что Steam реально принимает в SetCustomArtworkForApp. По коду Steam (steamui: типы 0–3 — capsule,
+    # hero, logo, wide; выбор файла — только jpg/png) и по стенду 01.12.2026 (сохранено 96 обложек: ни одной
+    # .webp и ни одной _icon). Иконку ярлыка Steam ставит другой функцией (SetShortcutIcon, путь к файлу) —
+    # плагин её не ставит. Остальное Steam отвергает → не отправляем вообще (раньше — каждые 600 с впустую).
+    STEAM_ART_KINDS = ("grid_p", "grid", "hero", "logo")
+    STEAM_ART_EXT = ("png", "jpg")
+
+    def _art_file_b64(self, path):
+        import base64
+        try:
+            if os.path.islink(path) or os.path.getsize(path) > mf.MAX_ART:
+                return None
+            with open(path, "rb") as f:
+                data = f.read(mf.MAX_ART + 1)
+        except OSError:
+            return None
+        ext = mf.image_type(data)
+        return {"b64": base64.b64encode(data).decode(), "ext": ext} if ext and len(data) <= mf.MAX_ART else None
+
+    def _steam_ok(self, img):
+        """Картинка, которую Steam примет (png/jpg); иначе None — берём следующий источник."""
+        return img if isinstance(img, dict) and img.get("ext") in self.STEAM_ART_EXT else None
+
+    def art_todo(self):
+        """Какие обложки поставить ярлыкам ТЕКУЩЕГО аккаунта на игры вставленных карт. Только виды, которых у
+        ярлыка нет (userdata/<аккаунт>/config/grid). Источники по порядку:
+          1) картридж на карте (настройка «Обложки с карты»);
+          2) семейный режим: та же игра у другого аккаунта ЭТОГО Дека (его обложки, только чтение);
+          3) SteamGridDB (настройка ВКЛ + ключ).
+        → [{appid, kind, b64, ext, src}]. Ставит фронтенд (SetCustomArtworkForApp). «Наблюдение» → []."""
+        st = self.settings.data
+        acc = acc_mod.current_account(self.env.steam_root)
+        if not acc or st["observe"]:
+            return []
+        d = db_mod.load(self.env.db_path)
+        now = self.clock()
+        out, size, sgdb_games = [], 0, 0
+        sgdb_key = sgdb.read_key(self.settings.key_path) if st["sgdb"] else None
+
+        def fresh(appid, kind, src):
+            k = (acc, appid, kind, src)
+            t = self.art_tried.get(k)
+            if t is not None and now - t < self.ART_RETRY:
+                return False
+            self.art_tried[k] = now
+            return True
+
+        for c in cards_mod.env_cards(self.env):
+            games = d["cards"].get(c["uuid"], {}).get("games", {})
+            m, _ = mf.read(c["mount"]) if st["art_card"] else (None, [])
+            man = {}
+            for g in (m or {}).get("games", []):
+                man.setdefault(folders.game_key(g["rom"]), g)
+            for rel, g in sorted(games.items()):
+                ids = db_mod.live_appids(g["accounts"].get(acc))
+                if not ids or not reconcile.rom_exists(c["mount"], rel):
+                    continue
+                key = folders.game_key(rel)
+                others = []                                  # (аккаунт, appid) той же игры на этом Деке
+                if st["family"]:
+                    for r2, g2 in sorted(games.items()):
+                        if folders.game_key(r2) != key:
+                            continue
+                        for a2, e2 in sorted(g2["accounts"].items()):
+                            if a2 != acc and db_mod.live_appids(e2):
+                                others.append((a2, e2["appid"]))
+                for appid in ids:
+                    have = mf.find_art(self.env.steam_root, acc, appid)
+                    need_sgdb = []
+                    for kind in self.STEAM_ART_KINDS:
+                        if kind in have or len(out) >= self.ART_BATCH or size >= self.ART_BATCH_BYTES:
+                            continue
+                        img, src = None, ""
+                        crel = (man.get(key) or {}).get("art", {}).get(kind)
+                        if crel and fresh(appid, kind, "card"):
+                            img, src = self._steam_ok(read_art_b64(c["mount"], crel)), "card"
+                        for a2, ap2 in others:
+                            if img:
+                                break
+                            p = mf.find_art(self.env.steam_root, a2, ap2).get(kind)
+                            if p and fresh(appid, kind, "family:" + a2):
+                                img, src = self._steam_ok(self._art_file_b64(p)), "family"
+                        if img:
+                            out.append({"appid": appid, "kind": kind, "b64": img["b64"], "ext": img["ext"], "src": src})
+                            size += len(img["b64"])
+                        elif kind in sgdb.KINDS:
+                            need_sgdb.append(kind)
+                    if need_sgdb and sgdb_key and sgdb_games < self.ART_SGDB_GAMES and len(out) < self.ART_BATCH:
+                        sname = g["name"] or os.path.basename(rel)
+                        skip = self.sgdb_skip(sname, need_sgdb)
+                        kinds = [k for k in need_sgdb if k not in skip and fresh(appid, k, "sgdb")]
+                        if kinds:
+                            sgdb_games += 1
+                            try:
+                                got, _ = self._sgdb_fetch(sgdb_key, sname, kinds, self.sgdb_opener)
+                            except ValueError:
+                                got = {}                     # сеть/ключ/поиск — повтор через ART_RETRY, как раньше
+                            for kind, img in sorted(got.items()):
+                                if kind in kinds and len(out) < self.ART_BATCH and self._steam_ok(img):
+                                    out.append({"appid": appid, "kind": kind, "b64": img["b64"], "ext": img["ext"],
+                                                "src": "sgdb"})
+                                    size += len(img["b64"])
+        return out
+
+    # --- «Найдены новые игры» (шаг 6)
+    def new_games(self, uuid):
+        """Для окна (экран «Чужая карта»): новые игры карты для текущего аккаунта — манифест + папки."""
+        c = self._card(uuid)
+        r = newgames.candidates(self, c, self._account())
+        # 0.3.18: подписи окна по правде — «с другого Дека» только при манифесте ДРУГОГО Дека; SD / USB;
+        # «обложки с карты» — только если на накопителе они есть.
+        m, _ = mf.read(c["mount"])
+        r["other_deck"] = mf.is_foreign(m, self.settings.data["deck_id"])
+        r["external"] = drives.is_external(c)
+        r["card_art"] = any(g.get("art") for g in r["games"])
+        return r
+
+    def offers(self):
+        self.last_offers = newgames.offers(self)
+        return self.last_offers
+
+    def decline(self, uuid, rels):
+        """«Добавить» со снятыми галочками: снятые больше не предлагать для этой карты и аккаунта."""
+        self.settings.decline(uuid, self._account(), [mf.safe_rel(r) for r in rels if mf.safe_rel(r)])
+
+    def snooze(self, uuid, rels=None):
+        """«Не сейчас»: не спрашивать про эту карту до следующей вставки (в памяти).
+        0.3.19: rels — игры, с которых сняли галочку при «Добавить»: до следующей вставки их не добавляет никто,
+        и семейный режим тоже (newgames.offers). Только в памяти, навсегда ничего не запоминается."""
+        c = self._card(uuid)
+        mid = c.get("mount_id", "")
+        sk = newgames.snooze_key(uuid, self._account())        # 0.3.21: только этот аккаунт
+        self.snoozed[sk] = mid
+        keys = {folders.game_key(r) for r in (rels or []) if isinstance(r, str) and mf.safe_rel(r)}
+        if keys:
+            old = self.later.get(sk)
+            prev = old[1] if old and old[0] == mid else set()
+            self.later[sk] = (mid, prev | keys)
+
+    def remember(self, uuid, answer):
+        self.settings.remember(uuid, self._account(), answer)
+
+    # --- 0.3.3: ручной выбор эмулятора (окно при переносе + раздел «Эмуляторы»; общий код — emupick.py)
+    def _card_systems(self, c):
+        """Все платформы игр карты (картридж + папки) → {система: число игр}."""
+        m, _ = mf.read(c["mount"])
+        by_key = {}
+        for g in (m or {}).get("games", []):
+            by_key.setdefault(folders.game_key(g["rom"]), g["system"])
+        for g in folders.scan_cached(c["mount"])["games"]:
+            by_key.setdefault(folders.game_key(g["rom"]), g["system"])
+        out = {}
+        for s in by_key.values():
+            out[s] = out.get(s, 0) + 1
+        return out
+
+    def emu_missing(self, uuid):
+        """Окно при переносе: только платформы новых игр карты, для которых эмулятор не найден.
+        → {platforms: [{system, name, count}]} (пусто → окно не показывать)."""
+        r = self.new_games(uuid)
+        return {"uuid": uuid, "label": r["label"], "platforms": emupick.missing_platforms(r["games"]),
+                "external": bool(r.get("external"))}      # 0.3.21: флешка — значок флешки и «drive»
+
+    def emu_prompt_done(self, uuid):
+        """ОК / Пропустить в окне: для показанных игр без эмулятора окно само больше не всплывает (пока не
+        появятся новые такие игры). Игры без эмулятора остаются «нет эмулятора»; кнопка в панели — всегда."""
+        r = self.new_games(uuid)
+        emupick.mark_asked(self.settings, uuid, self._account(),
+                           [folders.game_key(g["rom"]) for g in r["games"] if emupick.no_emulator(g)])
+        return True
+
+    def emu_check(self, system, path):
+        """Окно: проверить выбранный файл, НЕ сохраняя (сохраняется только по «ОК»)."""
+        return emupick.validate(system, path)
+
+    def emu_platforms(self):
+        """Раздел «Эмуляторы»: все платформы игр на вставленных картах → [строка emupick.row]."""
+        acc = acc_mod.current_account(self.env.steam_root)
+        kw = self._emu_kw()
+        systems, wait = {}, {}
+        for c in cards_mod.env_cards(self.env):
+            for s, n in self._card_systems(c).items():
+                systems[s] = systems.get(s, 0) + n
+            if acc:
+                for g in self.new_games(c["uuid"])["games"]:
+                    if emupick.no_emulator(g):
+                        wait[g["system"]] = wait.get(g["system"], 0) + 1
+        for s in emupick.manual(self.settings):                 # ручной путь платформы без карты — тоже видно
+            systems.setdefault(s, 0)
+        return [emupick.row(s, n, wait.get(s, 0), **kw) for s, n in sorted(systems.items()) if s in emulators.TABLE]
+
+    def emu_set(self, system, path, force=False):
+        """«Указать»: проверка файла (имя/тип/права) → сохранить на этом Деке. Предупреждения → нужен force."""
+        return emupick.set_manual(self.settings, system, path, bool(force))
+
+    def emu_reset(self, system):
+        return emupick.reset(self.settings, system)
+
+    def emu_rescan(self):
+        """«Найти заново»: автопоиск считается заново (ручные пути не трогаются)."""
+        return self.emu_platforms()
+
+    def waiting_games(self):
+        """Игры с пометкой «нет эмулятора» на вставленных картах (для списка в плагине)."""
+        acc = acc_mod.current_account(self.env.steam_root)
+        out = []
+        if not acc:
+            return out
+        for c in cards_mod.env_cards(self.env):
+            for g in self.new_games(c["uuid"])["games"]:
+                if emupick.no_emulator(g):
+                    out.append({"uuid": c["uuid"], "rom": g["rom"], "name": g["name"], "system": g["system"],
+                                "platform": emupick.name_of(g["system"])})
+        return out
+
+    # --- «Первый запуск»
+    def known_appids(self, account):
+        db = db_mod.load(self.env.db_path)
+        return {g["accounts"][account]["appid"] for c in db["cards"].values() for g in c["games"].values()
+                if account in g["accounts"] and not g["accounts"][account].get("removed")}
+
+    def _card_appids(self, account):
+        """Этап 3 (б): ярлыки, которыми управляет плагин: игры с накопителей + ярлыки-сироты (ведут на известный
+        накопитель, игры там нет). Сироты — не игры, в базу не пишутся: берутся из сверки без сохранения."""
+        orphans = set(reconcile.primary_check(self.env, save=False)["orphans"]) \
+            if account == acc_mod.current_account(self.env.steam_root) else set()
+        return self.known_appids(account) | orphans
+
+    def migrate_info(self, hidden_now):
+        """hidden_now — все скрытые сейчас AppID (фронтенд берёт из Steam). → A/B/C для экрана."""
+        acc = self._account()
+        hidden = {int(x) for x in hidden_now}
+        cards = sorted(hidden & self._card_appids(acc))
+        return {"total": len(hidden), "from_cards": cards, "others": len(hidden) - len(cards)}
+
+    def migrate_trust(self, appids):
+        """«Доверить»: отмеченные (и только игры с карт) считаются скрытыми плагином."""
+        acc = self._account()
+        ok = sorted({int(x) for x in appids} & self._card_appids(acc))
+        d = db_mod.load(self.env.db_path)
+        db_mod.record_applied(d, acc, hidden=ok)
+        db_mod.save(self.env.db_path, d)
+        self.settings.set("migrated", True)
+        return len(ok)
+
+    def migrate_skip(self):
+        self.settings.set("migrated", True)
+
+
+def disk_usage(mount):
+    """Заполненность карты для полоски на карточке (только statvfs, без записи). Ошибка → нули."""
+    try:
+        st = os.statvfs(mount)
+    except OSError:
+        return {"total": 0, "used": 0}
+    total = st.f_blocks * st.f_frsize
+    return {"total": total, "used": max(0, total - st.f_bfree * st.f_frsize)}
+
+
+# Журнал для консоли внизу панели: только коды (тексты переводит фронтенд), в памяти, без путей и имён.
+REASON_CODES = {"BOOT": "boot", "SD_ADD": "sd_add", "SD_REMOVE": "sd_remove", "ROM_CHANGED": "rom",
+                "LIBRARY_CHANGED": "library", "ACCOUNT_CHANGED": "account", "RESUME": "resume"}
+LOG_CODES = set(REASON_CODES.values()) | {"shown", "hidden", "write", "error",
+                                          "observe_on", "observe_off", "art", "dup_blocked",
+                                          "drive_add", "drive_remove", "write_drive"}   # 0.3.21: флешка — «drive»
+
+
+class EventLog:
+    def __init__(self, size=20, clock=time.time):
+        self.items, self.clock, self.seq = collections.deque(maxlen=size), clock, 0
+        self._lock = threading.Lock()
+
+    def add(self, code, n=None):
+        if code not in LOG_CODES:
+            raise ValueError("bad log code")
+        with self._lock:
+            self.seq += 1
+            self.items.append({"id": self.seq, "t": int(self.clock()), "code": code,
+                               "n": int(n) if n is not None else None})
+
+    def reconcile(self, rep):
+        # 0.3.21 (решение пользователя 05.12.2026): вставили / вынули ТОЛЬКО внешний накопитель → «DRIVE …»,
+        # иначе (SD-карта, или вместе с SD) — как было («CARD …»). По разнице накопителей между сверками.
+        cur = {c["uuid"]: drives.is_external(c) for c in rep.get("cards", [])}
+        prev, self._cards = getattr(self, "_cards", {}), cur
+        for r in sorted(rep.get("reasons", [])):
+            if r in REASON_CODES:
+                code = REASON_CODES[r]
+                if r == "SD_ADD":
+                    new = [cur[u] for u in cur if u not in prev]
+                    code = "drive_add" if new and all(new) else code
+                elif r == "SD_REMOVE":
+                    gone = [prev[u] for u in prev if u not in cur]
+                    code = "drive_remove" if gone and all(gone) else code
+                self.add(code)
+        if rep.get("errors"):
+            self.add("error", len(rep["errors"]))
+
+    def list(self):
+        with self._lock:
+            return list(self.items)
+
+
+class PathFixWatch:
+    """0.3.13: правка пути ярлыка — было → стало → проверено. Проверка — ЧТЕНИЕМ shortcuts.vdf на следующей сверке:
+    правки нет среди path_fixes этого аккаунта → Steam записал новый путь (проверено). Правка осталась → Steam её не
+    принял или перезаписал старым путём: фронтенд повторит её на следующей сверке (не чаще раза на сверку, ≤ TRIES).
+    Только журнал: ничего не пишет и Steam не трогает."""
+    TRIES = 5
+
+    def __init__(self):
+        self.sent = {}                                # (account, appid) → {"to": новый путь, "name", "tries"}
+
+    @staticmethod
+    def _rom(d: dict) -> str:
+        return d.get("launch_options") or d.get("exe") or d.get("start_dir") or ""
+
+    def on_sent(self, account, rep, appids):
+        """Фронтенд вызвал функции Steam для appids. → строки журнала «было → стало (попытка n)»."""
+        lines, fixes = [], {f["appid"]: f for f in (rep or {}).get("path_fixes") or []}
+        for a in appids:
+            f = fixes.get(a)
+            if not f:
+                continue
+            k = (str(account), a)
+            n = self.sent.get(k, {}).get("tries", 0) + 1
+            self.sent[k] = {"to": self._rom(f["set"]), "name": f.get("name", ""), "tries": n}
+            lines.append("path fix sent (try %d/%d): %s %s | was: %s | now: %s"
+                         % (n, self.TRIES, a, f.get("name", ""), self._rom(f.get("was", {})), self._rom(f["set"])))
+        return lines
+
+    def on_reconcile(self, rep):
+        """Новая сверка (shortcuts.vdf прочитан заново). → строки журнала «проверено» / «ещё не применилось»."""
+        acc = str(rep.get("current_account"))
+        pending = {f["appid"] for f in rep.get("path_fixes") or []}
+        lines = []
+        for (a, appid), s in list(self.sent.items()):
+            if a != acc:
+                continue
+            if appid not in pending:
+                lines.append("path fix verified (shortcuts.vdf): %s %s | %s" % (appid, s["name"], s["to"]))
+                del self.sent[(a, appid)]
+            elif s["tries"] >= self.TRIES:
+                lines.append("path fix NOT applied after %d tries: %s %s | still old in shortcuts.vdf"
+                             % (s["tries"], appid, s["name"]))
+                del self.sent[(a, appid)]
+            else:
+                lines.append("path fix not yet in shortcuts.vdf (will retry): %s %s" % (appid, s["name"]))
+        return lines
+
+
+STATE_KEYS = ("current_account", "cards", "changes", "reasons", "unresolved_shortcuts", "errors", "seq")
+
+
+def frontend_state(rep, settings: Settings, offers=None, drives_waiting=None):
+    """Что получает фронтенд. В режиме «Наблюдение» desired ПУСТОЙ (применять нечего),
+    а настоящее желаемое — только в preview (для показа «скрыл бы / показал бы»)."""
+    st = {k: rep.get(k) for k in STATE_KEYS}
+    st["games_total"] = len(rep.get("games", []))
+    st["observe"] = bool(settings.data["observe"])
+    st["preview"] = rep["desired"]
+    st["desired"] = {"show": [], "hide": []} if st["observe"] else rep["desired"]
+    fixes = rep.get("path_fixes") or []
+    st["preview_path_fixes"] = len(fixes)
+    st["path_fixes"] = [] if st["observe"] else [{"appid": f["appid"], "set": f["set"]} for f in fixes]
+    # сборка 1, план №2: лишние копии, СОЗДАННЫЕ ПЛАГИНОМ, — убрать (при «Наблюдении» — ничего не убираем)
+    st["merge_remove"] = [] if st["observe"] else [m["remove"] for m in rep.get("merge") or []]
+    # шаг 6: «Найдены новые игры». «Наблюдение» → только спрашивать, ничего не добавлять само (auto → ask).
+    st["offers"] = [dict(o, mode="ask" if st["observe"] and o["mode"] == "auto" else o["mode"])
+                    for o in (offers or []) if o["mode"] != "none"]
+    # 0.3.18: внешние накопители без согласия — окно-предупреждение (всегда, при любых настройках и «Наблюдении»)
+    st["drives"] = [{"uuid": d["uuid"], "label": d["label"], "mount_id": d["mount_id"]} for d in (drives_waiting or [])]
+    return st
+
+
+def restore_all(backend: "Backend"):
+    """«Вернуть всё»: отдать список того, что скрыл сам плагин для текущего аккаунта, и включить «Наблюдение»
+    (иначе следующая сверка сразу скроет игры вынутых карт снова). 0.3.2: НЕ молча — в ответе observe_was /
+    observe_changed: main.py пишет смену режима в журнал и консоль панели, панель сообщает об этом пользователю.
+    Показывает фронтенд; после показа record_applied(shown=…) уберёт их из plugin_hidden."""
+    acc = backend._account()
+    was = bool(backend.settings.data["observe"])
+    if not was:
+        backend.settings.set("observe", True)
+    ids = sorted(db_mod.plugin_hidden(db_mod.load(backend.env.db_path), acc))
+    return {"ids": ids, "observe_was": was, "observe_changed": not was}
+
+
+def read_art_b64(mount, rel):
+    """Обложка с карты для SetCustomArtworkForApp: только проверенная картинка из .cartridge/art."""
+    import base64
+    ap = mf.safe_rel(rel)
+    full = os.path.join(mount, ap) if ap else ""
+    if not ap.startswith(mf.ART + "/") or not mf._inside(mount, full) or not os.path.isfile(full):
+        return None
+    with open(full, "rb") as f:
+        data = f.read(mf.MAX_ART + 1)
+    ext = mf.image_type(data)
+    if len(data) > mf.MAX_ART or not ext:
+        return None
+    return {"b64": base64.b64encode(data).decode(), "ext": ext}

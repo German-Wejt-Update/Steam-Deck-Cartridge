@@ -1,0 +1,11 @@
+{
+  "name": "Cartridge",
+  "author": "German-Wejt-Update",
+  "flags": [],
+  "api_version": 2,
+  "publish": {
+    "tags": ["library", "sd-card", "emulation"],
+    "description": "Hot-swap SD cards and USB drives like cartridges: games show when the drive is in, hide when it is out.",
+    "image": ""
+  }
+}

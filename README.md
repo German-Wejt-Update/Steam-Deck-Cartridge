@@ -514,6 +514,23 @@ Cartridge is an independent fan project. It is not affiliated with or endorsed b
 Cartridge — независимый фанатский проект, не связан с Valve, Steam, EmuDeck, SteamGridDB и Decky Loader. Работает только с играми и ROM, которыми вы владеете законно; не содержит игр, ROM, BIOS и ссылок на них. Используйте на свой риск и делайте резервные копии важных файлов.
 Cartridge ist ein unabhängiges Fanprojekt ohne Verbindung zu Valve, Steam, EmuDeck, SteamGridDB oder Decky Loader. Es arbeitet nur mit legal erworbenen Spielen und ROMs und enthält keine Spiele, ROMs, BIOS-Dateien oder Links darauf. Nutzung auf eigenes Risiko — sichere wichtige Dateien.
 
+### 🛠 Build from source · Сборка из исходников · Aus dem Quellcode bauen
+The full plugin source is in this repository (`src/` — interface, `main.py` + `py_modules/` — backend). A build from it is byte-for-byte identical to the files in the release `Cartridge.zip`.
+
+Needs Node.js 24 and npm:
+```bash
+npm ci
+npm run build                      # rollup -c → dist/index.js
+mkdir -p out/Cartridge/dist
+cp -a LICENSE main.py package.json plugin.json assets py_modules out/Cartridge/
+cp dist/index.js out/Cartridge/dist/
+cd out && zip -r -X Cartridge.zip Cartridge
+```
+Install the resulting `Cartridge.zip` the same way: Decky → Developer → Install Plugin from ZIP file. The automated test suite is kept with the development copy and isn't published yet.
+
+Полный исходный код плагина лежит в этом репозитории; сборка из него совпадает с файлами в `Cartridge.zip` из релиза байт в байт. Команды — выше.
+Der vollständige Quellcode liegt in diesem Repository; ein Build daraus ist byte-genau identisch mit den Dateien in der Release-`Cartridge.zip`. Befehle siehe oben.
+
 ### Legacy script
 The original Python script (2026, frozen) is kept in [`legacy/`](legacy/) for history, under its own MIT license. It is no longer developed and is replaced by the plugin.
 
