@@ -131,6 +131,7 @@ A USB flash drive or SSD may hold your own files, so Cartridge asks **once for e
 
 > [!IMPORTANT]
 > The drive must be one that SteamOS mounts by itself — format it in Steam (**Settings → Storage**). Cartridge never mounts, formats or repairs drives.
+> **SteamOS boot drives are left alone:** a USB drive or card that SteamOS boots from — for example, a recovery image — is recognised and never used as a cartridge. The panel marks it "SteamOS boot USB drive — not used as a cartridge".
 
 #### 3. Cartridge found
 
@@ -175,6 +176,7 @@ If Cartridge finds games hidden earlier (for example, by the old Cartridge scrip
 
 > [!IMPORTANT]
 > Drives must be ones SteamOS mounts by itself — format them in Steam (**Settings → Storage**). Cartridge never mounts, formats or repairs drives. It works only with games you own; it doesn't download games or ROMs.
+> **SteamOS boot drives are left alone:** a USB drive or card that SteamOS boots from — for example, a recovery image — is recognised and never used as a cartridge. The panel marks it "SteamOS boot USB drive — not used as a cartridge".
 
 ---
 
@@ -294,6 +296,7 @@ Cartridge открывается из меню быстрого доступа: 
 
 > [!IMPORTANT]
 > Накопитель должен быть таким, который SteamOS подключает сама, — отформатируйте его в Steam (**Настройки → Хранилище**). Cartridge никогда не монтирует, не форматирует и не чинит накопители.
+> **Загрузочные накопители SteamOS плагин не трогает:** флешку или карту, с которой загружается SteamOS (например, с образом восстановления), он распознаёт и не использует как картридж. В панели она помечена «Загрузочная флешка SteamOS — как картридж не используется».
 
 #### 3. Найден картридж
 
@@ -338,6 +341,7 @@ Cartridge открывается из меню быстрого доступа: 
 
 > [!IMPORTANT]
 > Накопитель должен быть таким, который SteamOS подключает сама, — отформатируйте его в Steam (**Настройки → Хранилище**). Cartridge никогда не монтирует, не форматирует и не чинит накопители. Он работает только с вашими играми и ничего не скачивает — ни игр, ни ROM.
+> **Загрузочные накопители SteamOS плагин не трогает:** флешку или карту, с которой загружается SteamOS (например, с образом восстановления), он распознаёт и не использует как картридж. В панели она помечена «Загрузочная флешка SteamOS — как картридж не используется».
 
 ---
 
@@ -457,6 +461,7 @@ Auf einem USB-Stick oder einer SSD können deine eigenen Dateien liegen, daher f
 
 > [!IMPORTANT]
 > Das Laufwerk muss eines sein, das SteamOS selbst einbindet — formatiere es in Steam (**Einstellungen → Speicher**). Cartridge bindet keine Laufwerke ein, formatiert und repariert sie nie.
+> **SteamOS-Bootlaufwerke bleiben unberührt:** Ein USB-Stick oder eine Karte, von der SteamOS bootet — z. B. ein Recovery-Image —, wird erkannt und nie als Cartridge benutzt. Das Panel markiert sie als „SteamOS-Boot-USB-Stick — wird nicht als Cartridge verwendet“.
 
 #### 3. Cartridge gefunden
 
@@ -501,6 +506,7 @@ Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript)
 
 > [!IMPORTANT]
 > Laufwerke müssen von SteamOS selbst eingebunden werden — formatiere sie in Steam (**Einstellungen → Speicher**). Cartridge bindet keine Laufwerke ein, formatiert und repariert sie nie. Es arbeitet nur mit deinen eigenen Spielen und lädt nichts herunter — weder Spiele noch ROMs.
+> **SteamOS-Bootlaufwerke bleiben unberührt:** Ein USB-Stick oder eine Karte, von der SteamOS bootet — z. B. ein Recovery-Image —, wird erkannt und nie als Cartridge benutzt. Das Panel markiert sie als „SteamOS-Boot-USB-Stick — wird nicht als Cartridge verwendet“.
 
 ---
 
