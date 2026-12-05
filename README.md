@@ -90,6 +90,14 @@ Cartridge looks for games in the **same folders as EmuDeck**: `Emulation/roms/<s
 2. In Desktop Mode, open the drive in the Dolphin file manager, create `Emulation/roms/<system>` and copy the games there.
 3. Back in Game Mode, insert the drive: approve it once (**USE AS CARTRIDGE**), then choose the games in **Cartridge found**. If the drive is already in, the plugin notices new files by itself — or press **Check now**.
 
+### 💾 Saves
+Cartridge doesn't touch saves — the emulator and Proton handle them exactly as usual.
+
+> [!TIP]
+> **Want your saves to travel with the card?** Most emulators (RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin and others) let you choose the save folder in their settings. Point it once to a folder on the card or drive — for example `Emulation/saves` — and your saves are stored right on the card. On another Deck, point that emulator to the same folder once. Cartridge never mistakes save files or `saves`/`states` folders for games, so keeping saves on the card is safe. Just remember: with saves on the card it's even more important not to pull it out during a game.
+
+**Why the plugin doesn't move saves itself.** The way Cartridge shows and hides games is a self-regulating structure: it constantly checks what's really on the inserted drive and keeps the library in sync. Saves don't fit into that — every user can have their save folders configured in different places, and guessing them would mean either mistakes or forcing everyone into one storage model. Saves are also the most valuable files on a Deck, and the plugin's main rule is to never touch your files. Since you copy games onto the drive in Desktop Mode anyway, you can grab a save file there yourself if you want to share it.
+
 ### 📖 How to use — every screen explained
 Open Cartridge from the Quick Access menu (**…** button → Decky plug icon → **Cartridge**). The numbers below match the numbers on the screenshots.
 
@@ -260,6 +268,14 @@ Cartridge ищет игры **в тех же папках, что и EmuDeck**: 
 2. В режиме рабочего стола откройте накопитель в файловом менеджере Dolphin, создайте `Emulation/roms/<система>` и скопируйте туда игры.
 3. Вернитесь в игровой режим и вставьте накопитель: один раз разрешите его (**ИСПОЛЬЗОВАТЬ КАК КАРТРИДЖ**), затем выберите игры в окне **«Найден картридж»**. Если накопитель уже вставлен, плагин сам заметит новые файлы — или нажмите **«Сверить сейчас»**.
 
+### 💾 Сохранения
+Cartridge не трогает сохранения — ими, как обычно, занимаются эмулятор и Proton.
+
+> [!TIP]
+> **Хотите, чтобы сохранения ездили вместе с картой?** Большинство эмуляторов (RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin и другие) позволяют выбрать папку сохранений в своих настройках. Один раз направьте её в папку на карте или накопителе — например, `Emulation/saves`, — и сохранения будут храниться прямо на карте. На другом Деке так же один раз укажите эмулятору эту папку. Cartridge никогда не принимает файлы сохранений и папки `saves`/`states` за игры, так что хранить сохранения на карте безопасно. Только помните: когда сохранения на карте, тем более нельзя вынимать её во время игры.
+
+**Почему плагин не переносит сохранения сам.** Отображение игр в Cartridge — саморегулирующаяся структура: она постоянно сверяется с тем, что действительно лежит на вставленном накопителе, и держит библиотеку в порядке. Сохранения в это не вписываются: у каждого пользователя папки сохранений могут быть настроены в разных местах, и угадывать их — значит либо ошибаться, либо заставлять всех хранить сохранения по единой модели. К тому же сохранения — самые ценные файлы на Деке, а главное правило плагина — никогда не трогать ваши файлы. Игры на накопитель вы всё равно копируете в режиме рабочего стола — там же при желании можно взять файл сохранения и поделиться им.
+
 ### 📖 Как пользоваться — разбор каждого экрана
 Cartridge открывается из меню быстрого доступа: кнопка **…** → значок вилки Decky → **Cartridge**. Цифры ниже совпадают с цифрами на скриншотах.
 
@@ -429,6 +445,14 @@ Cartridge sucht Spiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<Sy
 1. Formatiere das Laufwerk in Steam (**Einstellungen → Speicher**). SteamOS formatiert es als ext4 — Windows kann das nicht öffnen, kopiere die Spiele also auf dem Deck selbst.
 2. Im Desktop-Modus das Laufwerk im Dateimanager Dolphin öffnen, `Emulation/roms/<System>` anlegen und die Spiele hineinkopieren.
 3. Zurück im Spielmodus das Laufwerk einstecken: einmal freigeben (**ALS CARTRIDGE NUTZEN**), dann die Spiele in **„Cartridge gefunden“** auswählen. Steckt das Laufwerk schon, bemerkt das Plugin neue Dateien selbst — oder drücke **Jetzt prüfen**.
+
+### 💾 Spielstände
+Cartridge fasst Spielstände nicht an — darum kümmern sich wie gewohnt der Emulator und Proton.
+
+> [!TIP]
+> **Sollen deine Spielstände mit der Karte reisen?** Die meisten Emulatoren (RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin und andere) lassen dich den Speicherordner in ihren Einstellungen wählen. Stelle ihn einmal auf einen Ordner auf der Karte oder dem Laufwerk — z. B. `Emulation/saves` —, dann liegen die Spielstände direkt auf der Karte. Auf einem anderen Deck stellst du den Emulator einmal auf denselben Ordner. Cartridge hält Spielstanddateien und `saves`/`states`-Ordner nie für Spiele, Spielstände auf der Karte sind also sicher. Denk nur daran: Mit Spielständen auf der Karte darfst du sie erst recht nicht während des Spiels herausziehen.
+
+**Warum das Plugin Spielstände nicht selbst überträgt.** Wie Cartridge Spiele ein- und ausblendet, ist eine selbstregulierende Struktur: Sie prüft ständig, was wirklich auf dem eingesteckten Laufwerk liegt, und hält die Bibliothek synchron. Spielstände passen da nicht hinein — jeder kann seine Speicherordner an anderen Orten eingestellt haben, und sie zu erraten hieße entweder Fehler oder alle in ein einheitliches Speichermodell zu zwingen. Außerdem sind Spielstände die wertvollsten Dateien auf einem Deck, und die wichtigste Regel des Plugins lautet, deine Dateien nie anzufassen. Die Spiele kopierst du ohnehin im Desktop-Modus aufs Laufwerk — dort kannst du bei Bedarf auch eine Spielstanddatei nehmen und teilen.
 
 ### 📖 Anleitung — jeder Bildschirm erklärt
 Cartridge öffnest du über das Schnellzugriffsmenü: Taste **…** → Decky-Stecker-Symbol → **Cartridge**. Die Nummern unten entsprechen den Nummern auf den Screenshots.
