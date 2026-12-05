@@ -36,8 +36,10 @@ https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
 ### 👪 Family mode
 One Deck, several Steam accounts? Turn on **Family mode**, and games from cards and drives show up for **every account on the Deck** — add them once, and the kids' account, yours and your partner's all see them while the card is in. When it's off (the default), each account adds games for itself.
 
-### 👁 Observe mode — a safe preview, not surveillance
-"Observe" means the plugin **observes your library, not you.** It's a dry run: Cartridge shows what it *would* do ("would hide 3, would show 29") **and changes nothing in Steam.** It's **on right after installation**, so you can check everything first. When you're happy, switch it off in the settings — from then on the plugin works for real.
+### 👁 Observe mode — switch it off once
+Cartridge starts with **Observe mode on**, and **while it's on, hot-swap does not work**: the plugin only shows what it would do ("would hide 3, would show 29") and changes nothing in Steam. **Switch it off once** in the settings — after that the plugin just works, you don't need to touch it again.
+
+Observe mode is mainly a tool for me as the developer, for safe testing. "Observe" here means looking at what would happen to your library — **not watching you.** **RESTORE ALL** turns it back on (so the restored games don't get hidden again); if you keep using the plugin, switch it off again afterwards.
 
 > [!NOTE]
 > **Cartridge collects nothing and sends nothing about you** — no analytics, no telemetry, no accounts. It goes online only to fetch covers from SteamGridDB, and only if you switch that on with your own key. The log stays on your Deck unless you save it yourself.
@@ -47,7 +49,7 @@ One Deck, several Steam accounts? Turn on **Family mode**, and games from cards 
 2. Download **`Cartridge.zip`** from the [latest release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) onto the Deck (for example, in Desktop Mode — it lands in Downloads). Don't unpack it.
 3. In Game Mode open **…** → Decky (plug icon) → ⚙ settings → **General** → **Other** → turn on **Developer mode**.
 4. Go to **Developer** → **Install Plugin from ZIP file** → **Browse** → pick `Downloads/Cartridge.zip` → install.
-5. Open **Cartridge** in the Decky menu. **Observe mode is on** — look around, then switch it off in the settings.
+5. Open **Cartridge** in the Decky menu and **switch off Observe mode** in the settings — once. Until you do, hot-swap doesn't work.
 
 No browser on the Deck? In step 4 use **Install Plugin From URL** instead and enter `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest/download/Cartridge.zip`.
 
@@ -81,9 +83,83 @@ Cartridge looks for games in the **same folders as EmuDeck**: `Emulation/roms/<s
 3. Back in Game Mode, insert the drive: approve it once (**USE AS CARTRIDGE**), then choose the games in **Cartridge found**. If the drive is already in, the plugin notices new files by itself — or press **Check now**.
 
 ### 📖 How to use — every screen explained
-<p align="center"><a href="docs/GUIDE.md"><img src="docs/media/guide/01_panel.png" alt="Cartridge panel" width="80%"></a></p>
+Open Cartridge from the Quick Access menu (**…** button → Decky plug icon → **Cartridge**). The numbers below match the numbers on the screenshots.
 
-**[→ Full illustrated guide](docs/GUIDE.md)**: the panel, a new USB drive, "Cartridge found", choosing an emulator, the SteamGridDB key, reporting a bug.
+> [!NOTE]
+> The screenshots come from test builds with the English interface, so a few labels differ slightly from the release (for example, "card" where a USB drive now says "drive"). The buttons and how they work are the same. Account names are hidden.
+
+#### 1. The panel
+
+<p align="center"><img src="docs/media/guide/01_panel.png" alt="Cartridge panel: status, slot, buttons and settings" width="100%"></p>
+
+1. **Status.** A green light means the plugin is connected to Steam. Your account name is shown next to it.
+2. **Slot.** The inserted SD card or USB drive: its name, used space and how many games are on it. **MINE** — a card used on this Deck. **FROM ANOTHER DECK** — a cartridge made on someone else's Deck.
+3. **MAKE CARTRIDGE.** Writes the list of games and their artwork onto the card, so another Steam Deck with Cartridge picks them up with covers. Writes **only** into the `/.cartridge/` folder; ROMs and your other files are not touched.
+4. **Check now.** Runs a check right away. Normally you never need it: the plugin checks by itself when a card is inserted or removed.
+5. **RESTORE ALL.** Shows every game the plugin has hidden — for example, before uninstalling. It also turns on Observe mode, so the games are not hidden again.
+6. **Observe mode.** **On after installation — switch it off once**, otherwise hot-swap doesn't work (details above).
+7. **Language.** 13 languages, or "Same as Steam".
+8. **Family mode.** Games from cards and drives for every account on this Deck (details above).
+9. **Ask about foreign cards and drives.** Asks before adding games from a cartridge made on another Deck.
+
+<p align="center"><img src="docs/media/guide/02_panel_more.png" alt="Cartridge panel: artwork, key, emulators, log and a USB drive" width="100%"></p>
+
+10. **Artwork from card or drive.** Takes covers from a cartridge. Only missing covers are filled in — covers you set yourself are never replaced.
+11. **Artwork from SteamGridDB.** Downloads covers that neither the card nor you have. Needs a free SteamGridDB key (12).
+12. **Enter key…** Opens the key page (see [section 5](#5-steamgriddb-key)).
+13. **EMULATORS.** The emulator found for each platform: **FOUND** (by itself), **SET MANUALLY** or **NOT FOUND**. You can set one by hand.
+14. **SEARCH AGAIN.** Looks for emulators again — use it after installing a new one.
+15. **Log.** Recent events: card inserted or removed, games shown or hidden, errors.
+16. **A USB drive in the slot.** Marked **USB**. **NEW** means it hasn't been approved as a cartridge yet.
+17. **NEW GAMES: n → ADD.** There are new games on the inserted card or drive. Opens the "Cartridge found" window (section 3).
+18. **MAKE CARTRIDGE** — the same as (3), for the drive.
+
+At the bottom of the panel, **HELP → Report a bug** opens a page with a QR code to the bug form on GitHub, the versions to write in it, and **Save log to Downloads** for the log file to attach. The SteamGridDB key is never written to the log.
+
+#### 2. A new USB drive
+
+<p align="center"><img src="docs/media/guide/03_external_drive.png" alt="External drive warning" width="100%"></p>
+
+A USB flash drive or SSD may hold your own files, so Cartridge asks **once for each new drive** before using it. SD cards in the card slot don't get this question.
+
+1. The drive: name, size, how many games were found.
+2. **USE AS CARTRIDGE.** From now on this drive works exactly like an SD card: insert — games appear, pull out — they hide.
+3. **Not now.** Nothing happens; you'll be asked again the next time you insert it. The focus starts here, so an accidental press of A changes nothing.
+
+> [!IMPORTANT]
+> The drive must be one that SteamOS mounts by itself — format it in Steam (**Settings → Storage**). Cartridge never mounts, formats or repairs drives.
+
+#### 3. Cartridge found
+
+<p align="center"><img src="docs/media/guide/04_cartridge_found.png" alt="Cartridge found window" width="100%"></p>
+
+Opens when you insert a card or drive with games that aren't in your library yet (also right after you log in to Steam, once the login has finished).
+
+1. What was inserted and how many games are on it.
+2. **All / none** — tick or untick every game at once. The focus starts here, so an accidental A only toggles the ticks.
+3. One tick per game. Untick the games you don't want. A game marked "needs emulator" waits until an emulator is set (section 4).
+
+Further down: **From now on add all games from this card without asking**, and the buttons **ADD SELECTED** and **Not now**. "Not now" lasts until the next insertion and applies only to the current Steam account.
+
+#### 4. No emulator
+
+If games need an emulator that Cartridge can't find, it shows a "NO EMULATOR" window: one row per platform, **CHOOSE** an emulator file, then **OK** or **SKIP**. The other games are added right away; games without an emulator wait in the plugin. The path is remembered only on this Deck, nothing is written to the card.
+
+#### 5. SteamGridDB key
+
+<p align="center"><img src="docs/media/guide/05_key.png" alt="SteamGridDB key page" width="100%"></p>
+
+Get a free API key at [steamgriddb.com](https://www.steamgriddb.com/profile/preferences/api) (profile → Preferences → API). There are three ways to put it in:
+
+- **① Type it in** — 32 characters with the Deck keyboard, then **Save key**.
+- **② From your phone** — **Show QR code**, scan it with a phone on the **same Wi-Fi**, paste the key on the page that opens. The page closes by itself once the key arrives.
+- **③ From a file** — put `cartridge_key.txt` with the key into your home folder, Desktop, Downloads or Documents. After reading it the plugin reminds you to delete the file, because it holds the key in plain text.
+
+The key is stored only on your Deck and never goes to the log or onto a card.
+
+#### 6. First run with the old script
+
+If Cartridge finds games hidden earlier (for example, by the old Cartridge script), it shows **FIRST RUN · PLAYER 1 READY**: **TRUST ALL CARD GAMES**, **Choose one by one**, or **Keep as is**. Other hidden games are left untouched.
 
 ### Good to know
 > [!TIP]
@@ -120,8 +196,10 @@ https://github.com/user-attachments/assets/c4ad2f6b-9c74-46a3-b4cf-0d88c115de17
 ### 👪 Семейный режим
 Один Дек, несколько аккаунтов Steam? Включите **семейный режим** — и игры с карт и накопителей появятся **у всех аккаунтов на Деке**: добавили один раз, и аккаунт детей, ваш и второй половинки видят их, пока карта вставлена. Когда он выключен (по умолчанию), каждый аккаунт добавляет игры сам.
 
-### 👁 «Наблюдение» — безопасный пробный режим, а не слежка
-«Наблюдение» значит, что плагин **наблюдает за вашей библиотекой, а не за вами.** Это пробный прогон: Cartridge показывает, что *сделал бы* («скрыл бы 3, показал бы 29»), **и ничего не меняет в Steam.** Оно **включено сразу после установки**, чтобы вы сначала всё проверили. Когда всё устраивает — выключите его в настройках, и плагин заработает по-настоящему.
+### 👁 «Наблюдение» — выключите один раз
+Cartridge запускается с **включённым «Наблюдением»**, и **пока оно включено, горячая замена не работает**: плагин только показывает, что сделал бы («скрыл бы 3, показал бы 29»), и ничего не меняет в Steam. **Выключите его один раз** в настройках — дальше плагин просто работает, трогать его больше не нужно.
+
+«Наблюдение» — в основном инструмент для меня как разработчика, для безопасных проверок. Здесь оно значит «посмотреть, что произошло бы с библиотекой», — **а не наблюдение за вами.** Кнопка **ВЕРНУТЬ ВСЁ** включает его снова (чтобы возвращённые игры не скрылись); если продолжаете пользоваться плагином, после неё выключите «Наблюдение» ещё раз.
 
 > [!NOTE]
 > **Cartridge ничего о вас не собирает и никуда не отправляет** — ни аналитики, ни телеметрии, ни регистрации. В интернет он выходит только за обложками на SteamGridDB, и только если вы сами это включили и ввели свой ключ. Журнал остаётся на вашем Деке, пока вы сами его не сохраните.
@@ -131,7 +209,7 @@ https://github.com/user-attachments/assets/c4ad2f6b-9c74-46a3-b4cf-0d88c115de17
 2. Скачайте **`Cartridge.zip`** из [последнего релиза](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) на Дек (например, в режиме рабочего стола — файл попадёт в «Загрузки»). Распаковывать не нужно.
 3. В игровом режиме: **…** → Decky (значок вилки) → ⚙ настройки → **General** → **Other** → включите **Developer mode**.
 4. **Developer** → **Install Plugin from ZIP file** → **Browse** → выберите `Downloads/Cartridge.zip` → установите.
-5. Откройте **Cartridge** в меню Decky. **«Наблюдение» включено** — осмотритесь и выключите его в настройках.
+5. Откройте **Cartridge** в меню Decky и **выключите «Наблюдение»** в настройках — один раз. Пока оно включено, горячая замена не работает.
 
 Без браузера: в шаге 4 выберите **Install Plugin From URL** и введите `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest/download/Cartridge.zip`.
 
@@ -165,9 +243,83 @@ Cartridge ищет игры **в тех же папках, что и EmuDeck**: 
 3. Вернитесь в игровой режим и вставьте накопитель: один раз разрешите его (**ИСПОЛЬЗОВАТЬ КАК КАРТРИДЖ**), затем выберите игры в окне **«Найден картридж»**. Если накопитель уже вставлен, плагин сам заметит новые файлы — или нажмите **«Сверить сейчас»**.
 
 ### 📖 Как пользоваться — разбор каждого экрана
-<p align="center"><a href="docs/GUIDE_RU.md"><img src="docs/media/guide/01_panel.png" alt="Панель Cartridge" width="80%"></a></p>
+Cartridge открывается из меню быстрого доступа: кнопка **…** → значок вилки Decky → **Cartridge**. Цифры ниже совпадают с цифрами на скриншотах.
 
-**[→ Подробная инструкция со скриншотами](docs/GUIDE_RU.md)**: панель, новый USB-накопитель, «Найден картридж», выбор эмулятора, ключ SteamGridDB, сообщение об ошибке.
+> [!NOTE]
+> Скриншоты сделаны на тестовых сборках и с английским интерфейсом, поэтому пара надписей немного отличается от релиза (например, «card» там, где у флешки теперь «drive»). Кнопки и их работа те же. Имена аккаунтов скрыты.
+
+#### 1. Панель
+
+<p align="center"><img src="docs/media/guide/01_panel.png" alt="Панель Cartridge: статус, слот, кнопки и настройки" width="100%"></p>
+
+1. **Статус.** Зелёный огонёк — плагин подключён к Steam. Рядом написан ваш аккаунт.
+2. **Слот.** Вставленная SD-карта или USB-накопитель: название, занятое место и сколько на нём игр. **СВОЯ** — карта, которой пользуются на этом Деке. **С ДРУГОГО ДЕКА** — картридж, сделанный на чужом Деке.
+3. **СДЕЛАТЬ КАРТРИДЖ.** Записывает на карту список игр и их обложки, чтобы другой Steam Deck с Cartridge подхватил их вместе с обложками. Пишет **только** в папку `/.cartridge/`; ROM и остальные файлы не трогаются.
+4. **Сверить сейчас.** Проверка прямо сейчас. Обычно не нужна: плагин сам проверяет, когда карту вставили или вынули.
+5. **ВЕРНУТЬ ВСЁ.** Показывает все игры, которые скрыл плагин, — например, перед удалением плагина. Заодно включает «Наблюдение», чтобы игры не скрылись снова.
+6. **Наблюдение.** **После установки включено — выключите один раз**, иначе горячая замена не работает (подробно — выше).
+7. **Язык.** 13 языков или «Как в Steam».
+8. **Семейный режим.** Игры с карт и накопителей — всем аккаунтам этого Дека (подробно — выше).
+9. **Спрашивать про чужие карты и накопители.** Спросит, прежде чем добавить игры с картриджа, сделанного на другом Деке.
+
+<p align="center"><img src="docs/media/guide/02_panel_more.png" alt="Панель Cartridge: обложки, ключ, эмуляторы, журнал и USB-накопитель" width="100%"></p>
+
+10. **Обложки с карты или накопителя.** Берёт обложки с картриджа. Только недостающие — обложки, которые вы поставили сами, никогда не заменяются.
+11. **Обложки из SteamGridDB.** Скачивает обложки, которых нет ни на карте, ни у вас. Нужен бесплатный ключ SteamGridDB (12).
+12. **Ввести ключ…** Открывает страницу ключа ([раздел 5](#5-ключ-steamgriddb)).
+13. **ЭМУЛЯТОРЫ.** Эмулятор для каждой платформы: **НАЙДЕН САМ**, **УКАЗАН ВРУЧНУЮ** или **НЕ НАЙДЕН**. Можно указать вручную.
+14. **НАЙТИ ЗАНОВО.** Ищет эмуляторы ещё раз — нажмите после установки нового.
+15. **Журнал.** Последние события: карту вставили или вынули, игры показаны или скрыты, ошибки.
+16. **USB-накопитель в слоте.** С пометкой **USB**. **НОВЫЙ** — его ещё не разрешили как картридж.
+17. **НОВЫЕ ИГРЫ: n → ДОБАВИТЬ.** На вставленной карте или накопителе есть новые игры. Открывает окно «Найден картридж» (раздел 3).
+18. **СДЕЛАТЬ КАРТРИДЖ** — то же, что (3), для накопителя.
+
+Внизу панели **ПОМОЩЬ → Сообщить об ошибке** открывает страницу с QR-кодом на форму ошибки на GitHub, версиями, которые нужно в неё вписать, и кнопкой **Сохранить журнал в Загрузки** — этот файл можно приложить. Ключ SteamGridDB в журнал не пишется.
+
+#### 2. Новый USB-накопитель
+
+<p align="center"><img src="docs/media/guide/03_external_drive.png" alt="Предупреждение о внешнем накопителе" width="100%"></p>
+
+На флешке или SSD могут быть ваши файлы, поэтому Cartridge спрашивает **один раз для каждого нового накопителя**, прежде чем им пользоваться. Для SD-карт в слоте этого вопроса нет.
+
+1. Накопитель: название, размер, сколько игр найдено.
+2. **ИСПОЛЬЗОВАТЬ КАК КАРТРИДЖ.** Дальше накопитель работает точно как SD-карта: вставили — игры появились, вынули — скрылись.
+3. **Не сейчас.** Ничего не происходит; спросит снова при следующей вставке. Фокус стоит здесь, так что случайное нажатие A ничего не изменит.
+
+> [!IMPORTANT]
+> Накопитель должен быть таким, который SteamOS подключает сама, — отформатируйте его в Steam (**Настройки → Хранилище**). Cartridge никогда не монтирует, не форматирует и не чинит накопители.
+
+#### 3. Найден картридж
+
+<p align="center"><img src="docs/media/guide/04_cartridge_found.png" alt="Окно «Найден картридж»" width="100%"></p>
+
+Открывается, когда вы вставили карту или накопитель с играми, которых ещё нет в библиотеке (и сразу после входа в аккаунт Steam — когда вход полностью закончился).
+
+1. Что вставлено и сколько на нём игр.
+2. **Все / ничего** — поставить или снять все галочки сразу. Фокус стоит здесь, так что случайное A только переключит галочки.
+3. Галочка у каждой игры. Снимите с тех, что не нужны. Игра с пометкой «нужен эмулятор» подождёт, пока эмулятор не укажут (раздел 4).
+
+Ниже — **Дальше добавлять все игры с этого накопителя без вопроса** и кнопки **ДОБАВИТЬ ВЫБРАННЫЕ** и **Не сейчас**. «Не сейчас» действует до следующей вставки и только для текущего аккаунта Steam.
+
+#### 4. Нет эмулятора
+
+Если играм нужен эмулятор, которого Cartridge не нашёл, появится окно «НЕТ ЭМУЛЯТОРА»: по строке на платформу, **УКАЗАТЬ** файл эмулятора, затем **ОК** или **ПРОПУСТИТЬ**. Остальные игры добавятся сразу, а игры без эмулятора подождут в плагине. Путь запоминается только на этом Деке, на карту ничего не пишется.
+
+#### 5. Ключ SteamGridDB
+
+<p align="center"><img src="docs/media/guide/05_key.png" alt="Страница ключа SteamGridDB" width="100%"></p>
+
+Бесплатный ключ берётся на [steamgriddb.com](https://www.steamgriddb.com/profile/preferences/api) (профиль → Preferences → API). Ввести его можно тремя способами:
+
+- **① Ввести вручную** — 32 символа с клавиатуры Дека, затем **Save key**.
+- **② С телефона** — **Show QR code**, отсканируйте телефоном в **той же сети Wi-Fi**, вставьте ключ на открывшейся странице. Она закроется сама, как только ключ придёт.
+- **③ Из файла** — положите `cartridge_key.txt` с ключом в домашнюю папку, «Рабочий стол», «Загрузки» или «Документы». Прочитав его, плагин напомнит удалить файл: в нём ключ лежит открытым текстом.
+
+Ключ хранится только на вашем Деке и никогда не попадает ни в журнал, ни на карту.
+
+#### 6. Первый запуск после старого скрипта
+
+Если Cartridge найдёт игры, скрытые раньше (например, старым скриптом Cartridge), он покажет **ПЕРВЫЙ ЗАПУСК · PLAYER 1 READY**: **ДОВЕРИТЬ ВСЕ ИГРЫ С КАРТ**, **Выбрать по одной** или **Оставить как есть**. Остальные скрытые игры он не трогает.
 
 ### Полезно знать
 > [!TIP]
@@ -204,8 +356,10 @@ https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
 ### 👪 Familienmodus
 Ein Deck, mehrere Steam-Konten? Schalte den **Familienmodus** ein, und Spiele von Karten und Laufwerken erscheinen bei **allen Konten auf dem Deck** — einmal hinzufügen, und das Konto der Kinder, deines und das deines Partners sehen sie, solange die Karte steckt. Ist er aus (Standard), fügt jedes Konto Spiele selbst hinzu.
 
-### 👁 Beobachtungsmodus — sichere Vorschau, keine Überwachung
-„Beobachten“ heißt: Das Plugin **beobachtet deine Bibliothek, nicht dich.** Es ist ein Probelauf: Cartridge zeigt, was es *tun würde* („würde 3 ausblenden, 29 anzeigen“), **und ändert nichts in Steam.** Er ist **direkt nach der Installation an**, damit du zuerst alles prüfen kannst. Wenn alles passt, schalte ihn in den Einstellungen aus — ab dann arbeitet das Plugin wirklich.
+### 👁 Beobachtungsmodus — einmal ausschalten
+Cartridge startet mit **eingeschaltetem Beobachtungsmodus**, und **solange er an ist, funktioniert Hot-Swap nicht**: Das Plugin zeigt nur, was es tun würde („würde 3 ausblenden, 29 anzeigen“), und ändert nichts in Steam. **Schalte ihn einmal aus** in den Einstellungen — danach läuft das Plugin einfach, du musst ihn nie wieder anfassen.
+
+Der Beobachtungsmodus ist vor allem ein Werkzeug für mich als Entwickler, für sichere Tests. „Beobachten“ heißt hier: schauen, was mit deiner Bibliothek passieren würde — **nicht dich beobachten.** **ALLES ZURÜCK** schaltet ihn wieder ein (damit zurückgeholte Spiele nicht erneut ausgeblendet werden); nutzt du das Plugin weiter, schalte ihn danach wieder aus.
 
 > [!NOTE]
 > **Cartridge sammelt nichts über dich und sendet nichts** — keine Analyse, keine Telemetrie, kein Konto. Online geht es nur für Cover von SteamGridDB, und nur, wenn du das mit deinem eigenen Schlüssel einschaltest. Das Protokoll bleibt auf deinem Deck, solange du es nicht selbst speicherst.
@@ -215,7 +369,7 @@ Ein Deck, mehrere Steam-Konten? Schalte den **Familienmodus** ein, und Spiele vo
 2. Lade **`Cartridge.zip`** aus dem [neuesten Release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) auf das Deck (z. B. im Desktop-Modus — die Datei landet in Downloads). Nicht entpacken.
 3. Im Spielmodus: **…** → Decky (Stecker-Symbol) → ⚙ Einstellungen → **General** → **Other** → **Developer mode** einschalten.
 4. **Developer** → **Install Plugin from ZIP file** → **Browse** → `Downloads/Cartridge.zip` wählen → installieren.
-5. **Cartridge** im Decky-Menü öffnen. **Der Beobachtungsmodus ist an** — sieh dich um und schalte ihn dann in den Einstellungen aus.
+5. **Cartridge** im Decky-Menü öffnen und den **Beobachtungsmodus** in den Einstellungen **ausschalten** — einmal. Solange er an ist, funktioniert Hot-Swap nicht.
 
 Ohne Browser: In Schritt 4 stattdessen **Install Plugin From URL** wählen und `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest/download/Cartridge.zip` eingeben.
 
@@ -249,9 +403,83 @@ Cartridge sucht Spiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<Sy
 3. Zurück im Spielmodus das Laufwerk einstecken: einmal freigeben (**ALS CARTRIDGE NUTZEN**), dann die Spiele in **„Cartridge gefunden“** auswählen. Steckt das Laufwerk schon, bemerkt das Plugin neue Dateien selbst — oder drücke **Jetzt prüfen**.
 
 ### 📖 Anleitung — jeder Bildschirm erklärt
-<p align="center"><a href="docs/GUIDE_DE.md"><img src="docs/media/guide/01_panel.png" alt="Cartridge-Panel" width="80%"></a></p>
+Cartridge öffnest du über das Schnellzugriffsmenü: Taste **…** → Decky-Stecker-Symbol → **Cartridge**. Die Nummern unten entsprechen den Nummern auf den Screenshots.
 
-**[→ Ausführliche Anleitung mit Screenshots](docs/GUIDE_DE.md)**: das Panel, ein neues USB-Laufwerk, „Cartridge gefunden“, Emulator wählen, SteamGridDB-Schlüssel, Fehler melden.
+> [!NOTE]
+> Die Screenshots stammen aus Testversionen mit englischer Oberfläche, daher weichen ein paar Beschriftungen leicht ab (z. B. „card“, wo bei einem USB-Stick jetzt „drive“ steht). Die Tasten und ihre Funktion sind gleich. Kontonamen sind ausgeblendet.
+
+#### 1. Das Panel
+
+<p align="center"><img src="docs/media/guide/01_panel.png" alt="Cartridge-Panel: Status, Slot, Tasten und Einstellungen" width="100%"></p>
+
+1. **Status.** Grünes Licht — das Plugin ist mit Steam verbunden. Daneben steht dein Konto.
+2. **Slot.** Die eingesteckte SD-Karte oder das USB-Laufwerk: Name, belegter Platz, Anzahl der Spiele. **MEINE** — eine Karte, die auf diesem Deck benutzt wird. **VON ANDEREM DECK** — eine Cartridge, die auf einem anderen Deck erstellt wurde.
+3. **CARTRIDGE ERSTELLEN.** Schreibt die Spieleliste und ihre Cover auf die Karte, damit ein anderes Steam Deck mit Cartridge sie samt Covern übernimmt. Schreibt **nur** in den Ordner `/.cartridge/`; ROMs und deine anderen Dateien bleiben unberührt.
+4. **Jetzt prüfen.** Prüft sofort. Normalerweise nicht nötig: Das Plugin prüft selbst, wenn eine Karte eingesteckt oder entfernt wird.
+5. **ALLES ZURÜCK.** Zeigt alle Spiele, die das Plugin ausgeblendet hat — z. B. vor dem Deinstallieren. Schaltet dabei den Beobachtungsmodus ein.
+6. **Beobachtungsmodus.** **Nach der Installation an — einmal ausschalten**, sonst funktioniert Hot-Swap nicht (Details oben).
+7. **Sprache.** 13 Sprachen oder „Wie in Steam“.
+8. **Familienmodus.** Spiele von Karten und Laufwerken für alle Konten dieses Decks (Details oben).
+9. **Bei fremden Karten und Laufwerken fragen.** Fragt, bevor Spiele von einer Cartridge eines anderen Decks hinzugefügt werden.
+
+<p align="center"><img src="docs/media/guide/02_panel_more.png" alt="Cartridge-Panel: Grafiken, Schlüssel, Emulatoren, Protokoll und ein USB-Laufwerk" width="100%"></p>
+
+10. **Grafiken von Karte oder Laufwerk.** Übernimmt Cover von einer Cartridge. Nur fehlende — selbst gesetzte Cover werden nie ersetzt.
+11. **Grafiken von SteamGridDB.** Lädt Cover, die weder die Karte noch du hast. Braucht einen kostenlosen SteamGridDB-Schlüssel (12).
+12. **Schlüssel eingeben…** Öffnet die Schlüsselseite ([Abschnitt 5](#5-steamgriddb-schlüssel)).
+13. **EMULATOREN.** Der Emulator je Plattform: **AUTOMATISCH GEFUNDEN**, **MANUELL GESETZT** oder **NICHT GEFUNDEN**. Lässt sich von Hand setzen.
+14. **ERNEUT SUCHEN.** Sucht erneut nach Emulatoren — nach der Installation eines neuen.
+15. **Protokoll.** Letzte Ereignisse: Karte eingesteckt oder entfernt, Spiele ein- oder ausgeblendet, Fehler.
+16. **Ein USB-Laufwerk im Slot.** Mit **USB** markiert. **NEU** — noch nicht als Cartridge freigegeben.
+17. **NEUE SPIELE: n → HINZUFÜGEN.** Auf der Karte oder dem Laufwerk gibt es neue Spiele. Öffnet das Fenster „Cartridge gefunden“ (Abschnitt 3).
+18. **CARTRIDGE ERSTELLEN** — wie (3), für das Laufwerk.
+
+Unten im Panel öffnet **HILFE → Fehler melden** eine Seite mit QR-Code zum Fehlerformular auf GitHub, den Versionen zum Eintragen und **Protokoll in Downloads speichern** für die Datei zum Anhängen. Der SteamGridDB-Schlüssel steht nie im Protokoll.
+
+#### 2. Ein neues USB-Laufwerk
+
+<p align="center"><img src="docs/media/guide/03_external_drive.png" alt="Hinweis zum externen Laufwerk" width="100%"></p>
+
+Auf einem USB-Stick oder einer SSD können deine eigenen Dateien liegen, daher fragt Cartridge **einmal pro neuem Laufwerk**, bevor es benutzt wird. SD-Karten im Kartenschacht bekommen diese Frage nicht.
+
+1. Das Laufwerk: Name, Größe, gefundene Spiele.
+2. **ALS CARTRIDGE NUTZEN.** Ab jetzt funktioniert das Laufwerk genau wie eine SD-Karte: rein — Spiele erscheinen, raus — sie verschwinden.
+3. **Nicht jetzt.** Nichts passiert; beim nächsten Einstecken wird erneut gefragt. Der Fokus startet hier, ein versehentliches A ändert also nichts.
+
+> [!IMPORTANT]
+> Das Laufwerk muss eines sein, das SteamOS selbst einbindet — formatiere es in Steam (**Einstellungen → Speicher**). Cartridge bindet keine Laufwerke ein, formatiert und repariert sie nie.
+
+#### 3. Cartridge gefunden
+
+<p align="center"><img src="docs/media/guide/04_cartridge_found.png" alt="Fenster „Cartridge gefunden“" width="100%"></p>
+
+Öffnet sich, wenn du eine Karte oder ein Laufwerk mit Spielen einsteckst, die noch nicht in deiner Bibliothek sind (auch direkt nach der Anmeldung bei Steam, sobald sie abgeschlossen ist).
+
+1. Was eingesteckt wurde und wie viele Spiele darauf sind.
+2. **Alle / keine** — alle Häkchen auf einmal setzen oder entfernen. Der Fokus startet hier, ein versehentliches A schaltet nur die Häkchen um.
+3. Ein Häkchen pro Spiel. Entferne es bei Spielen, die du nicht willst. Ein Spiel mit „braucht Emulator“ wartet, bis ein Emulator gesetzt ist (Abschnitt 4).
+
+Weiter unten: **Ab jetzt alle Spiele ohne Nachfrage hinzufügen** und die Tasten **AUSGEWÄHLTE HINZUFÜGEN** und **Nicht jetzt**. „Nicht jetzt“ gilt bis zum nächsten Einstecken und nur für das aktuelle Steam-Konto.
+
+#### 4. Kein Emulator
+
+Brauchen Spiele einen Emulator, den Cartridge nicht findet, erscheint „KEIN EMULATOR“: eine Zeile pro Plattform, Emulator-Datei **WÄHLEN**, dann **OK** oder **ÜBERSPRINGEN**. Die anderen Spiele werden sofort hinzugefügt; Spiele ohne Emulator warten im Plugin. Der Pfad wird nur auf diesem Deck gespeichert, auf die Karte wird nichts geschrieben.
+
+#### 5. SteamGridDB-Schlüssel
+
+<p align="center"><img src="docs/media/guide/05_key.png" alt="Seite für den SteamGridDB-Schlüssel" width="100%"></p>
+
+Einen kostenlosen Schlüssel gibt es auf [steamgriddb.com](https://www.steamgriddb.com/profile/preferences/api) (Profil → Preferences → API). Drei Wege, ihn einzutragen:
+
+- **① Von Hand eingeben** — 32 Zeichen mit der Deck-Tastatur, dann **Save key**.
+- **② Vom Handy** — **Show QR code**, mit einem Handy im **selben WLAN** scannen, den Schlüssel auf der geöffneten Seite einfügen. Sie schließt sich, sobald der Schlüssel ankommt.
+- **③ Aus Datei** — `cartridge_key.txt` mit dem Schlüssel in den Home-Ordner, Desktop, Downloads oder Dokumente legen. Danach erinnert dich das Plugin, die Datei zu löschen, weil der Schlüssel darin im Klartext steht.
+
+Der Schlüssel bleibt nur auf deinem Deck und landet nie im Protokoll oder auf einer Karte.
+
+#### 6. Erster Start nach dem alten Skript
+
+Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript), zeigt es **ERSTER START · PLAYER 1 READY**: **ALLE KARTENSPIELE ANVERTRAUEN**, **Einzeln auswählen** oder **So lassen**. Andere ausgeblendete Spiele bleiben unberührt.
 
 ### Gut zu wissen
 > [!TIP]
