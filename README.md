@@ -26,9 +26,9 @@ https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
 ### What it does
 - **Hot-swap:** pull the card out and its games hide; put it back and they return. No "eject" button — just take the card out.
 - **SD cards and USB drives:** flash drives and SSDs work exactly like an SD card. Each new drive is approved once, so your own files on it stay safe.
-- **Any non-Steam games:** emulator ROMs in the EmuDeck layout and PC game ports. No Steam ROM Manager needed — the plugin finds the games and launches them itself.
+- **Any non-Steam games:** emulator games in the EmuDeck folder layout are found automatically and launched without Steam ROM Manager. PC game ports work too: add a port to Steam once as a non-Steam game, and from then on it hides and shows with the card.
 - **New games:** insert a card with new games and the plugin offers to add them. You pick which ones.
-- **Make cartridge:** write the game list and covers onto a card, and it brings its games — with covers — to another Steam Deck.
+- **Make cartridge:** write the game list and covers onto a card, and it brings its emulator games — with covers — to another Steam Deck.
 - **Covers:** missing covers come from the card or from SteamGridDB. Covers you set yourself are never replaced.
 - **13 languages** and full gamepad control.
 - **Safe for SteamOS updates:** no root, doesn't touch the system core, never deletes, moves or renames your files.
@@ -191,9 +191,9 @@ https://github.com/user-attachments/assets/c4ad2f6b-9c74-46a3-b4cf-0d88c115de17
 ### Что умеет
 - **Горячая замена:** вынимаете карту — её игры скрываются; вставляете — возвращаются. Никаких кнопок «извлечь», просто достаёте карту.
 - **SD-карты и USB-накопители:** флешки и SSD работают точно так же, как SD-карта. Каждый новый накопитель разрешается один раз, поэтому ваши файлы на нём в безопасности.
-- **Любые сторонние игры:** ROM-ы эмуляторов в структуре EmuDeck и порты игр для ПК. Steam ROM Manager не нужен — плагин сам находит игры и запускает их.
+- **Любые сторонние игры:** игры эмуляторов в папках EmuDeck плагин находит сам и запускает без Steam ROM Manager. Порты игр для ПК тоже работают: один раз добавьте порт в Steam как стороннюю игру, и дальше он скрывается и появляется вместе с картой.
 - **Новые игры:** вставили карту с новыми играми — плагин предложит их добавить. Какие именно — выбираете вы.
-- **Сделать картридж:** записывает на карту список игр и обложки, и карта приносит свои игры вместе с обложками на другой Steam Deck.
+- **Сделать картридж:** записывает на карту список игр и обложки, и карта приносит свои игры эмуляторов вместе с обложками на другой Steam Deck.
 - **Обложки:** недостающие берутся с карты или со SteamGridDB. Обложки, которые вы поставили сами, никогда не заменяются.
 - **13 языков** и полное управление с геймпада.
 - **Не боится обновлений SteamOS:** без root, не трогает ядро системы, никогда не удаляет, не перемещает и не переименовывает ваши файлы.
@@ -356,9 +356,9 @@ https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
 ### Funktionen
 - **Hot-Swap:** Karte herausziehen — ihre Spiele werden ausgeblendet; wieder einstecken — sie kehren zurück. Keine „Auswerfen“-Taste, einfach die Karte herausnehmen.
 - **SD-Karten und USB-Laufwerke:** USB-Sticks und SSDs funktionieren genau wie eine SD-Karte. Jedes neue Laufwerk wird einmal freigegeben, deine eigenen Dateien darauf bleiben sicher.
-- **Alle Nicht-Steam-Spiele:** Emulator-ROMs im EmuDeck-Aufbau und PC-Spiele-Ports. Kein Steam ROM Manager nötig — das Plugin findet und startet die Spiele selbst.
+- **Alle Nicht-Steam-Spiele:** Emulatorspiele im EmuDeck-Ordneraufbau findet das Plugin selbst und startet sie ohne Steam ROM Manager. PC-Ports funktionieren auch: einen Port einmal als Nicht-Steam-Spiel zu Steam hinzufügen, danach wird er mit der Karte ein- und ausgeblendet.
 - **Neue Spiele:** Steckst du eine Karte mit neuen Spielen ein, bietet das Plugin an, sie hinzuzufügen. Welche, entscheidest du.
-- **Cartridge erstellen:** Spieleliste und Cover auf die Karte schreiben — und sie bringt ihre Spiele samt Covern auf ein anderes Steam Deck.
+- **Cartridge erstellen:** Spieleliste und Cover auf die Karte schreiben — und sie bringt ihre Emulatorspiele samt Covern auf ein anderes Steam Deck.
 - **Cover:** fehlende kommen von der Karte oder von SteamGridDB. Selbst gesetzte Cover werden nie ersetzt.
 - **13 Sprachen** und volle Gamepad-Steuerung.
 - **Sicher bei SteamOS-Updates:** ohne root, greift nicht in den Systemkern ein, löscht, verschiebt oder benennt deine Dateien nie um.
