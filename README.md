@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest"><img src="https://img.shields.io/github/v/release/German-Wejt-Update/Steam-Deck-Cartridge-Script?style=for-the-badge&color=ffb028&label=release" alt="Latest release"></a>
+  <a href="https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest"><img src="https://img.shields.io/github/v/release/German-Wejt-Update/Steam-Deck-Cartridge?style=for-the-badge&color=ffb028&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Decky%20Loader-plugin-8b5cf6?style=for-the-badge" alt="Decky Loader plugin">
   <img src="https://img.shields.io/badge/Steam%20Deck-SteamOS-1a9fff?style=for-the-badge&logo=steamdeck&logoColor=white" alt="Steam Deck">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0">
@@ -49,12 +49,12 @@ Observe mode is mainly a tool for me as the developer, for safe testing. "Observ
 > **Cartridge is installed as a third-party plugin** — it's not in the Decky store. You load the ZIP file yourself in Decky Loader: **Developer** section → **Install Plugin from ZIP file**. It takes about a minute.
 
 1. Install [Decky Loader](https://decky.xyz) if you don't have it yet.
-2. Download **`Cartridge.zip`** from the [latest release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) onto the Deck (for example, in Desktop Mode — it lands in Downloads). Don't unpack it.
+2. Download **`Cartridge.zip`** from the [latest release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest) onto the Deck (for example, in Desktop Mode — it lands in Downloads). Don't unpack it.
 3. In Game Mode open **…** → Decky (plug icon) → ⚙ settings → **General** → **Other** → turn on **Developer mode**.
 4. Go to **Developer** → **Install Plugin from ZIP file** → **Browse** → pick `Downloads/Cartridge.zip` → install.
 5. Open **Cartridge** in the Decky menu and **switch off Observe mode** in the settings — once. Until you do, hot-swap doesn't work.
 
-No browser on the Deck? In step 4 use **Install Plugin From URL** instead and enter `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest/download/Cartridge.zip`.
+No browser on the Deck? In step 4 use **Install Plugin From URL** instead and enter `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest/download/Cartridge.zip`.
 
 To update, install the new `Cartridge.zip` the same way. Your settings and games stay.
 
@@ -212,12 +212,12 @@ Cartridge запускается с **включённым «Наблюдени�
 > **Cartridge ставится как сторонний плагин** — в магазине Decky его нет. ZIP-файл загружается вручную через Decky Loader: раздел **Developer** («Разработчик») → **Install Plugin from ZIP file**. Это займёт около минуты.
 
 1. Установите [Decky Loader](https://decky.xyz), если его ещё нет.
-2. Скачайте **`Cartridge.zip`** из [последнего релиза](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) на Дек (например, в режиме рабочего стола — файл попадёт в «Загрузки»). Распаковывать не нужно.
+2. Скачайте **`Cartridge.zip`** из [последнего релиза](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest) на Дек (например, в режиме рабочего стола — файл попадёт в «Загрузки»). Распаковывать не нужно.
 3. В игровом режиме: **…** → Decky (значок вилки) → ⚙ настройки → **General** → **Other** → включите **Developer mode**.
 4. **Developer** → **Install Plugin from ZIP file** → **Browse** → выберите `Downloads/Cartridge.zip` → установите.
 5. Откройте **Cartridge** в меню Decky и **выключите «Наблюдение»** в настройках — один раз. Пока оно включено, горячая замена не работает.
 
-Без браузера: в шаге 4 выберите **Install Plugin From URL** и введите `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest/download/Cartridge.zip`.
+Без браузера: в шаге 4 выберите **Install Plugin From URL** и введите `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest/download/Cartridge.zip`.
 
 Обновление — так же, новым `Cartridge.zip`. Настройки и игры сохраняются.
 
@@ -375,12 +375,12 @@ Der Beobachtungsmodus ist vor allem ein Werkzeug für mich als Entwickler, für 
 > **Cartridge wird als Drittanbieter-Plugin installiert** — es ist nicht im Decky-Store. Die ZIP-Datei lädst du selbst in Decky Loader: Bereich **Developer** → **Install Plugin from ZIP file**. Das dauert etwa eine Minute.
 
 1. Installiere [Decky Loader](https://decky.xyz), falls noch nicht vorhanden.
-2. Lade **`Cartridge.zip`** aus dem [neuesten Release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) auf das Deck (z. B. im Desktop-Modus — die Datei landet in Downloads). Nicht entpacken.
+2. Lade **`Cartridge.zip`** aus dem [neuesten Release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest) auf das Deck (z. B. im Desktop-Modus — die Datei landet in Downloads). Nicht entpacken.
 3. Im Spielmodus: **…** → Decky (Stecker-Symbol) → ⚙ Einstellungen → **General** → **Other** → **Developer mode** einschalten.
 4. **Developer** → **Install Plugin from ZIP file** → **Browse** → `Downloads/Cartridge.zip` wählen → installieren.
 5. **Cartridge** im Decky-Menü öffnen und den **Beobachtungsmodus** in den Einstellungen **ausschalten** — einmal. Solange er an ist, funktioniert Hot-Swap nicht.
 
-Ohne Browser: In Schritt 4 stattdessen **Install Plugin From URL** wählen und `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest/download/Cartridge.zip` eingeben.
+Ohne Browser: In Schritt 4 stattdessen **Install Plugin From URL** wählen und `https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/releases/latest/download/Cartridge.zip` eingeben.
 
 Aktualisieren genauso mit der neuen `Cartridge.zip`. Einstellungen und Spiele bleiben erhalten.
 
@@ -505,9 +505,9 @@ Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript)
 ---
 
 ### 🐞 Found a bug? · Нашли ошибку? · Fehler gefunden?
-In the plugin: **HELP → Report a bug** (QR code + log). Or here: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/issues/new/choose)** — a short form asks for everything needed. One problem per report.
-В плагине: **ПОМОЩЬ → Сообщить об ошибке** (QR-код + журнал). Или здесь: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/issues/new/choose)** — короткая форма спросит всё нужное. Одна проблема — одно сообщение.
-Im Plugin: **HILFE → Fehler melden** (QR-Code + Protokoll). Oder hier: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/issues/new/choose)**. Ein Problem pro Meldung.
+In the plugin: **HELP → Report a bug** (QR code + log). Or here: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/issues/new/choose)** — a short form asks for everything needed. One problem per report.
+В плагине: **ПОМОЩЬ → Сообщить об ошибке** (QR-код + журнал). Или здесь: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/issues/new/choose)** — короткая форма спросит всё нужное. Одна проблема — одно сообщение.
+Im Plugin: **HILFE → Fehler melden** (QR-Code + Protokoll). Oder hier: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/issues/new/choose)**. Ein Problem pro Meldung.
 
 ### Disclaimer
 Cartridge is an independent fan project. It is not affiliated with or endorsed by Valve, Steam, EmuDeck, SteamGridDB or Decky Loader. It works only with games and ROMs you legally own and contains no games, ROMs, BIOS files or links to them. Use at your own risk and keep backups of important files.
