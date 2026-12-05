@@ -80,6 +80,11 @@ Cartridge looks for games in the **same folders as EmuDeck**: `Emulation/roms/<s
 - **Emulators and BIOS stay on the Deck** (for example, installed with EmuDeck) — only the games go on the card.
 - **PC ports:** add the game's launcher from the card to Steam as a non-Steam game ("Add a Non-Steam Game" in Desktop Mode). Cartridge then hides and shows it together with the card.
 
+> [!NOTE]
+> **Why emulator games are automatic and PC ports are not.** An emulator game has a "player" — the emulator. Cartridge knows which emulator opens PS2, GBA and other files, so it finds such games in `Emulation/roms` and creates the Steam shortcut with the right emulator by itself. A PC game is its own player: it starts from its own `.exe` through Proton, and the plugin can't safely guess which file in the folder is the real game and which is an installer or a tool. Instead of guessing and cluttering your library with junk shortcuts, it lets you show Steam once what to launch — and from then on manages that game together with the card. The same rule runs through the whole plugin: do by itself only what it's sure about.
+>
+> Don't add emulator game files to Steam by hand as non-Steam games — Steam would try to run the file itself instead of the emulator. Just copy them into `Emulation/roms/<system>/` and Cartridge will offer to add them.
+
 **Adding games to a USB drive:**
 1. Format the drive in Steam (**Settings → Storage**). SteamOS formats it as ext4 — Windows can't open it, so copy the games on the Deck itself.
 2. In Desktop Mode, open the drive in the Dolphin file manager, create `Emulation/roms/<system>` and copy the games there.
@@ -245,6 +250,11 @@ Cartridge ищет игры **в тех же папках, что и EmuDeck**: 
 - **Эмуляторы и BIOS остаются на Деке** (например, установленные через EmuDeck) — на карту кладутся только игры.
 - **Порты игр для ПК:** добавьте запускающий файл игры с карты в Steam как стороннюю игру («Добавить стороннюю игру» в режиме рабочего стола). Дальше Cartridge скрывает и показывает её вместе с картой.
 
+> [!NOTE]
+> **Почему игры эмуляторов добавляются сами, а порты для ПК — нет.** У эмуляторной игры есть «проигрыватель» — эмулятор. Cartridge знает, какой эмулятор открывает файлы PS2, GBA и других систем, поэтому сам находит такие игры в `Emulation/roms` и сам создаёт ярлык Steam с нужным эмулятором. ПК-игра сама себе проигрыватель: она запускается своим `.exe` через Proton, и плагин не может безопасно угадать, какой файл в папке — настоящая игра, а какой — установщик или служебная программа. Вместо того чтобы гадать и засорять библиотеку мусорными ярлыками, он даёт вам один раз показать Steam, что запускать, — и дальше ведёт эту игру вместе с картой. Это общее правило всего плагина: сам он делает только то, в чём уверен.
+>
+> Не добавляйте файлы эмуляторных игр в Steam вручную как сторонние игры — Steam попытается запустить сам файл, а не эмулятор. Просто скопируйте их в `Emulation/roms/<система>/`, и Cartridge сам предложит их добавить.
+
 **Как добавить игры на USB-накопитель:**
 1. Отформатируйте накопитель в Steam (**Настройки → Хранилище**). SteamOS делает его ext4 — Windows такой не открывает, поэтому копируйте игры на самом Деке.
 2. В режиме рабочего стола откройте накопитель в файловом менеджере Dolphin, создайте `Emulation/roms/<система>` и скопируйте туда игры.
@@ -409,6 +419,11 @@ Cartridge sucht Spiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<Sy
 - Der Spielname kommt aus dem Dateinamen; Kennungen wie `(USA)` oder `[v1.2]` fallen weg. Ordner wie `media`, `bios`, `saves` und Switch-Updates/DLC werden ignoriert.
 - **Emulatoren und BIOS bleiben auf dem Deck** (z. B. über EmuDeck installiert) — auf die Karte kommen nur die Spiele.
 - **PC-Ports:** füge die Startdatei des Spiels von der Karte als Nicht-Steam-Spiel zu Steam hinzu („Ein Nicht-Steam-Spiel hinzufügen“ im Desktop-Modus). Danach blendet Cartridge es zusammen mit der Karte ein und aus.
+
+> [!NOTE]
+> **Warum Emulatorspiele automatisch kommen und PC-Ports nicht.** Ein Emulatorspiel hat einen „Abspieler“ — den Emulator. Cartridge weiß, welcher Emulator PS2-, GBA- und andere Dateien öffnet, findet solche Spiele daher selbst in `Emulation/roms` und legt die Steam-Verknüpfung mit dem richtigen Emulator selbst an. Ein PC-Spiel ist sein eigener Abspieler: Es startet über seine eigene `.exe` mit Proton, und das Plugin kann nicht sicher erraten, welche Datei im Ordner das eigentliche Spiel ist und welche ein Installer oder Hilfsprogramm. Statt zu raten und deine Bibliothek mit Müll-Verknüpfungen zu füllen, lässt es dich Steam einmal zeigen, was gestartet wird — und verwaltet das Spiel danach zusammen mit der Karte. Diese Regel zieht sich durch das ganze Plugin: Es macht selbst nur das, worüber es sich sicher ist.
+>
+> Füge Dateien von Emulatorspielen nicht von Hand als Nicht-Steam-Spiele zu Steam hinzu — Steam würde versuchen, die Datei selbst zu starten statt des Emulators. Kopiere sie einfach nach `Emulation/roms/<System>/`, und Cartridge bietet an, sie hinzuzufügen.
 
 **Spiele auf ein USB-Laufwerk bringen:**
 1. Formatiere das Laufwerk in Steam (**Einstellungen → Speicher**). SteamOS formatiert es als ext4 — Windows kann das nicht öffnen, kopiere die Spiele also auf dem Deck selbst.
