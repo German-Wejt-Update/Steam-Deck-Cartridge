@@ -45,6 +45,9 @@ Observe mode is mainly a tool for me as the developer, for safe testing. "Observ
 > **Cartridge collects nothing and sends nothing about you** — no analytics, no telemetry, no accounts. It goes online only to fetch covers from SteamGridDB, and only if you switch that on with your own key. The log stays on your Deck unless you save it yourself.
 
 ### Installation
+> [!NOTE]
+> **Cartridge is installed as a third-party plugin** — it's not in the Decky store. You load the ZIP file yourself in Decky Loader: **Developer** section → **Install Plugin from ZIP file**. It takes about a minute.
+
 1. Install [Decky Loader](https://decky.xyz) if you don't have it yet.
 2. Download **`Cartridge.zip`** from the [latest release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) onto the Deck (for example, in Desktop Mode — it lands in Downloads). Don't unpack it.
 3. In Game Mode open **…** → Decky (plug icon) → ⚙ settings → **General** → **Other** → turn on **Developer mode**.
@@ -205,6 +208,9 @@ Cartridge запускается с **включённым «Наблюдени�
 > **Cartridge ничего о вас не собирает и никуда не отправляет** — ни аналитики, ни телеметрии, ни регистрации. В интернет он выходит только за обложками на SteamGridDB, и только если вы сами это включили и ввели свой ключ. Журнал остаётся на вашем Деке, пока вы сами его не сохраните.
 
 ### Установка
+> [!NOTE]
+> **Cartridge ставится как сторонний плагин** — в магазине Decky его нет. ZIP-файл загружается вручную через Decky Loader: раздел **Developer** («Разработчик») → **Install Plugin from ZIP file**. Это займёт около минуты.
+
 1. Установите [Decky Loader](https://decky.xyz), если его ещё нет.
 2. Скачайте **`Cartridge.zip`** из [последнего релиза](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) на Дек (например, в режиме рабочего стола — файл попадёт в «Загрузки»). Распаковывать не нужно.
 3. В игровом режиме: **…** → Decky (значок вилки) → ⚙ настройки → **General** → **Other** → включите **Developer mode**.
@@ -365,6 +371,9 @@ Der Beobachtungsmodus ist vor allem ein Werkzeug für mich als Entwickler, für 
 > **Cartridge sammelt nichts über dich und sendet nichts** — keine Analyse, keine Telemetrie, kein Konto. Online geht es nur für Cover von SteamGridDB, und nur, wenn du das mit deinem eigenen Schlüssel einschaltest. Das Protokoll bleibt auf deinem Deck, solange du es nicht selbst speicherst.
 
 ### Installation
+> [!NOTE]
+> **Cartridge wird als Drittanbieter-Plugin installiert** — es ist nicht im Decky-Store. Die ZIP-Datei lädst du selbst in Decky Loader: Bereich **Developer** → **Install Plugin from ZIP file**. Das dauert etwa eine Minute.
+
 1. Installiere [Decky Loader](https://decky.xyz), falls noch nicht vorhanden.
 2. Lade **`Cartridge.zip`** aus dem [neuesten Release](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge-Script/releases/latest) auf das Deck (z. B. im Desktop-Modus — die Datei landet in Downloads). Nicht entpacken.
 3. Im Spielmodus: **…** → Decky (Stecker-Symbol) → ⚙ Einstellungen → **General** → **Other** → **Developer mode** einschalten.
