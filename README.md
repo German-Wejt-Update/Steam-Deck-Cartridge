@@ -19,7 +19,7 @@
 
 ## English
 
-https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
+https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
 
 **Cartridge** is a Decky Loader plugin that turns microSD cards and USB drives into real game cartridges for non-Steam games. Insert a card — its games appear in your library. Pull it out — they're gone. Right in Game Mode, with no extra steps.
 
@@ -197,7 +197,7 @@ If Cartridge finds games hidden earlier (for example, by the old Cartridge scrip
 
 ## Русский
 
-https://github.com/user-attachments/assets/c4ad2f6b-9c74-46a3-b4cf-0d88c115de17
+https://github.com/user-attachments/assets/006b7781-438f-42df-a9e6-a5409aea8e56
 
 **Cartridge** — плагин для Decky Loader, который превращает microSD-карты и USB-накопители в настоящие игровые картриджи для сторонних (non-Steam) игр. Вставил карту — её игры появились в библиотеке. Вынул — исчезли. Прямо в игровом режиме, без лишних шагов.
 
@@ -375,7 +375,7 @@ Cartridge открывается из меню быстрого доступа: 
 
 ## Deutsch
 
-https://github.com/user-attachments/assets/c656b4c0-00d4-48b0-a347-bdc46e42e313
+https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
 
 **Cartridge** ist ein Decky-Loader-Plugin, das microSD-Karten und USB-Laufwerke zu echten Spielmodulen für Nicht-Steam-Spiele macht. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
 
