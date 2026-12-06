@@ -375,7 +375,7 @@ Cartridge открывается из меню быстрого доступа: 
 
 ## Deutsch
 
-https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
+https://github.com/user-attachments/assets/6e4e68fb-44f1-45be-be74-03b82067969a
 
 **Cartridge** ist ein Decky-Loader-Plugin, das microSD-Karten und USB-Laufwerke zu echten Spielmodulen für Nicht-Steam-Spiele macht. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
 
