@@ -21,7 +21,7 @@ import { servicesReady, sideMenuOpen } from "./steam";
 import { holdReason, loginSettled, opened, setWindowLog, showing } from "./answer";
 import { addShortcut, applyDesired, ART_TYPE, appName, currentAccount, holdRunning, inGame, markPathTried, onResume, PathFix, PathTry, pendingPathFixes, personaName, ready, removeShortcut, runningAppId, setArtwork, tileLoaded, updateShortcutPath } from "./steam";
 
-const VERSION = "0.3.23";      // = package.json (проверяет tests/ui.test.mjs)
+const VERSION = "0.3.24-ru";      // = package.json (проверяет tests/ui.test.mjs)
 const ROUTE_MAKE = "/cartridge/make";
 const ROUTE_PROMPT = "/cartridge/prompt";
 const ROUTE_MIGRATE = "/cartridge/migrate";

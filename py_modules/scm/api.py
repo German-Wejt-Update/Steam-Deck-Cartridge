@@ -488,7 +488,7 @@ class Backend:
         if not hasattr(self, "art_log"):
             self.art_log = []
         if len(self.art_log) < 50:
-            self.art_log.append("sgdb art: %s %s" % (name[:80], " ".join("%s=%s" % kv for kv in sorted(status.items()))))
+            self.art_log.append("sgdb art: %s %s%s" % (name[:80], " ".join("%s=%s" % kv for kv in sorted(status.items())), sgdb.src_note()))
 
     sgdb_opener = None                           # тесты подставляют поддельную сеть
     # 0.3.8: ключ SteamGridDB. Фронтенду — только 4 последних символа и итог проверки; ключ целиком — никогда
