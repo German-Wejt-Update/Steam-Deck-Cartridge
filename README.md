@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
 
 > [!TIP]
 > **The main things**
-> - **Hot-swap:** pull the card out — its games hide; put it back — they return.
+> - **Hot-swap of non-Steam games:** pull the card out — its games hide; put it back — they return.
 > - **No Steam ROM Manager:** emulator games show up by themselves and start right away.
 > - **Family mode:** one copy of the games — for every Steam account on the Deck.
 > - **Easy to share a card:** on another Deck with Cartridge its games appear by themselves, with covers.
@@ -228,7 +228,7 @@ https://github.com/user-attachments/assets/006b7781-438f-42df-a9e6-a5409aea8e56
 
 > [!TIP]
 > **Главное**
-> - **Горячая замена:** вынул карту — игры скрылись, вставил — вернулись.
+> - **Горячая замена сторонних игр (не Steam-игр):** вынул карту — игры скрылись, вставил — вернулись.
 > - **Без Steam ROM Manager:** игры эмуляторов появляются сами и сразу запускаются.
 > - **Семейный режим:** одна копия игр — для всех аккаунтов Steam на Деке.
 > - **Картой легко поделиться:** на другом Деке с Cartridge игры появятся сами, с обложками.
@@ -429,7 +429,7 @@ https://github.com/user-attachments/assets/6e4e68fb-44f1-45be-be74-03b82067969a
 
 > [!TIP]
 > **Das Wichtigste**
-> - **Hot-Swap:** Karte raus — ihre Spiele verschwinden, Karte rein — sie sind wieder da.
+> - **Hot-Swap von Nicht-Steam-Spielen:** Karte raus — ihre Spiele verschwinden, Karte rein — sie sind wieder da.
 > - **Ohne Steam ROM Manager:** Emulatorspiele erscheinen von selbst und starten sofort.
 > - **Familienmodus:** eine Kopie der Spiele — für alle Steam-Konten auf dem Deck.
 > - **Karte einfach teilen:** auf einem anderen Deck mit Cartridge erscheinen ihre Spiele von selbst, mit Covern.
