@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="#english">English</a> · <a href="#russian">Русский</a> · <a href="#german">Deutsch</a>
+  <a href="#english"><img src="https://img.shields.io/badge/English-2b3a33?style=for-the-badge" alt="English"></a>
+  <a href="#russian"><img src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-2b3a33?style=for-the-badge" alt="Русский"></a>
+  <a href="#german"><img src="https://img.shields.io/badge/Deutsch-2b3a33?style=for-the-badge" alt="Deutsch"></a>
 </p>
 
 ---
