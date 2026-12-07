@@ -25,6 +25,13 @@ https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
 
 **Cartridge** is a Decky Loader plugin that turns microSD cards and USB drives into real game cartridges for non-Steam games. Insert a card — its games appear in your library. Pull it out — they're gone. Right in Game Mode, with no extra steps.
 
+> [!TIP]
+> **The main things**
+> - **Hot-swap:** pull the card out — its games hide; put it back — they return.
+> - **No Steam ROM Manager:** emulator games show up by themselves and start right away.
+> - **Family mode:** one copy of the games — for every Steam account on the Deck.
+> - **Easy to share a card:** on another Deck with Cartridge its games appear by themselves, with covers.
+
 ### What it does
 - **Hot-swap:** pull the card out and its games hide; put it back and they return. No "eject" button — just take the card out.
 - **SD cards and USB drives:** flash drives and SSDs work exactly like an SD card. Each new drive is approved once, so your own files on it stay safe.
@@ -83,9 +90,14 @@ Cartridge looks for games in the **same folders as EmuDeck**: `Emulation/roms/<s
 - **PC ports:** add the game's launcher from the card to Steam as a non-Steam game ("Add a Non-Steam Game" in Desktop Mode). Cartridge then hides and shows it together with the card.
 
 > [!NOTE]
-> **Why emulator games are automatic and PC ports are not.** An emulator game has a "player" — the emulator. Cartridge knows which emulator opens PS2, GBA and other files, so it finds such games in `Emulation/roms` and creates the Steam shortcut with the right emulator by itself. A PC game is its own player: it starts from its own `.exe` through Proton, and the plugin can't safely guess which file in the folder is the real game and which is an installer or a tool. Instead of guessing and cluttering your library with junk shortcuts, it lets you show Steam once what to launch — and from then on manages that game together with the card. The same rule runs through the whole plugin: do by itself only what it's sure about.
->
 > Don't add emulator game files to Steam by hand as non-Steam games — Steam would try to run the file itself instead of the emulator. Just copy them into `Emulation/roms/<system>/` and Cartridge will offer to add them.
+
+<details>
+<summary><b>Why emulator games are automatic and PC ports are not</b></summary>
+
+An emulator game has a "player" — the emulator. Cartridge knows which emulator opens PS2, GBA and other files, so it finds such games in `Emulation/roms` and creates the Steam shortcut with the right emulator by itself. A PC game is its own player: it starts from its own `.exe` through Proton, and the plugin can't safely guess which file in the folder is the real game and which is an installer or a tool. Instead of guessing and cluttering your library with junk shortcuts, it lets you show Steam once what to launch — and from then on manages that game together with the card. The same rule runs through the whole plugin: do by itself only what it's sure about.
+
+</details>
 
 **Adding games to a USB drive:**
 1. Format the drive in Steam (**Settings → Storage**). SteamOS formats it as ext4 — Windows can't open it, so copy the games on the Deck itself.
@@ -98,9 +110,18 @@ Cartridge doesn't touch saves — the emulator and Proton handle them exactly as
 > [!TIP]
 > **Want your saves to travel with the card?** Most emulators (RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin and others) let you choose the save folder in their settings. Point it once to a folder on the card or drive — for example `Emulation/saves` — and your saves are stored right on the card. On another Deck, point that emulator to the same folder once. Cartridge never mistakes save files or `saves`/`states` folders for games, so keeping saves on the card is safe. Just remember: with saves on the card it's even more important not to pull it out during a game.
 
-**Why the plugin doesn't move saves itself.** The way Cartridge shows and hides games is a self-regulating structure: it constantly checks what's really on the inserted drive and keeps the library in sync. Saves don't fit into that — every user can have their save folders configured in different places, and guessing them would mean either mistakes or forcing everyone into one storage model. Saves are also the most valuable files on a Deck, and the plugin's main rule is to never touch your files. Since you copy games onto the drive in Desktop Mode anyway, you can grab a save file there yourself if you want to share it.
+<details>
+<summary><b>Why the plugin doesn't move saves itself</b></summary>
+
+The way Cartridge shows and hides games is a self-regulating structure: it constantly checks what's really on the inserted drive and keeps the library in sync. Saves don't fit into that — every user can have their save folders configured in different places, and guessing them would mean either mistakes or forcing everyone into one storage model. Saves are also the most valuable files on a Deck, and the plugin's main rule is to never touch your files. Since you copy games onto the drive in Desktop Mode anyway, you can grab a save file there yourself if you want to share it.
+
+</details>
 
 ### 📖 How to use — every screen explained
+
+<details>
+<summary><b>Show all screens with screenshots</b></summary>
+
 Open Cartridge from the Quick Access menu (**…** button → Decky plug icon → **Cartridge**). The numbers below match the numbers on the screenshots.
 
 > [!NOTE]
@@ -180,6 +201,8 @@ The key is stored only on your Deck and never goes to the log or onto a card.
 
 If Cartridge finds games hidden earlier (for example, by the old Cartridge script), it shows **FIRST RUN · PLAYER 1 READY**: **TRUST ALL CARD GAMES**, **Choose one by one**, or **Keep as is**. Other hidden games are left untouched.
 
+</details>
+
 ### Good to know
 > [!TIP]
 > **You don't need to wait between pulling a card out and putting one in** — SteamOS releases a card in about 0.05 seconds. Measured on a real Steam Deck: after you pull a card, its games disappear in about 1.5 seconds.
@@ -202,6 +225,13 @@ If Cartridge finds games hidden earlier (for example, by the old Cartridge scrip
 https://github.com/user-attachments/assets/006b7781-438f-42df-a9e6-a5409aea8e56
 
 **Cartridge** — плагин для Decky Loader, который превращает microSD-карты и USB-накопители в настоящие игровые картриджи для сторонних (non-Steam) игр. Вставил карту — её игры появились в библиотеке. Вынул — исчезли. Прямо в игровом режиме, без лишних шагов.
+
+> [!TIP]
+> **Главное**
+> - **Горячая замена:** вынул карту — игры скрылись, вставил — вернулись.
+> - **Без Steam ROM Manager:** игры эмуляторов появляются сами и сразу запускаются.
+> - **Семейный режим:** одна копия игр — для всех аккаунтов Steam на Деке.
+> - **Картой легко поделиться:** на другом Деке с Cartridge игры появятся сами, с обложками.
 
 ### Что умеет
 - **Горячая замена:** вынимаете карту — её игры скрываются; вставляете — возвращаются. Никаких кнопок «извлечь», просто достаёте карту.
@@ -261,9 +291,14 @@ Cartridge ищет игры **в тех же папках, что и EmuDeck**: 
 - **Порты игр для ПК:** добавьте запускающий файл игры с карты в Steam как стороннюю игру («Добавить стороннюю игру» в режиме рабочего стола). Дальше Cartridge скрывает и показывает её вместе с картой.
 
 > [!NOTE]
-> **Почему игры эмуляторов добавляются сами, а порты для ПК — нет.** У эмуляторной игры есть «проигрыватель» — эмулятор. Cartridge знает, какой эмулятор открывает файлы PS2, GBA и других систем, поэтому сам находит такие игры в `Emulation/roms` и сам создаёт ярлык Steam с нужным эмулятором. ПК-игра сама себе проигрыватель: она запускается своим `.exe` через Proton, и плагин не может безопасно угадать, какой файл в папке — настоящая игра, а какой — установщик или служебная программа. Вместо того чтобы гадать и засорять библиотеку мусорными ярлыками, он даёт вам один раз показать Steam, что запускать, — и дальше ведёт эту игру вместе с картой. Это общее правило всего плагина: сам он делает только то, в чём уверен.
->
 > Не добавляйте файлы эмуляторных игр в Steam вручную как сторонние игры — Steam попытается запустить сам файл, а не эмулятор. Просто скопируйте их в `Emulation/roms/<система>/`, и Cartridge сам предложит их добавить.
+
+<details>
+<summary><b>Почему игры эмуляторов добавляются сами, а порты для ПК — нет</b></summary>
+
+У эмуляторной игры есть «проигрыватель» — эмулятор. Cartridge знает, какой эмулятор открывает файлы PS2, GBA и других систем, поэтому сам находит такие игры в `Emulation/roms` и сам создаёт ярлык Steam с нужным эмулятором. ПК-игра сама себе проигрыватель: она запускается своим `.exe` через Proton, и плагин не может безопасно угадать, какой файл в папке — настоящая игра, а какой — установщик или служебная программа. Вместо того чтобы гадать и засорять библиотеку мусорными ярлыками, он даёт вам один раз показать Steam, что запускать, — и дальше ведёт эту игру вместе с картой. Это общее правило всего плагина: сам он делает только то, в чём уверен.
+
+</details>
 
 **Как добавить игры на USB-накопитель:**
 1. Отформатируйте накопитель в Steam (**Настройки → Хранилище**). SteamOS делает его ext4 — Windows такой не открывает, поэтому копируйте игры на самом Деке.
@@ -276,9 +311,18 @@ Cartridge не трогает сохранения — ими, как обычн
 > [!TIP]
 > **Хотите, чтобы сохранения ездили вместе с картой?** Большинство эмуляторов (RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin и другие) позволяют выбрать папку сохранений в своих настройках. Один раз направьте её в папку на карте или накопителе — например, `Emulation/saves`, — и сохранения будут храниться прямо на карте. На другом Деке так же один раз укажите эмулятору эту папку. Cartridge никогда не принимает файлы сохранений и папки `saves`/`states` за игры, так что хранить сохранения на карте безопасно. Только помните: когда сохранения на карте, тем более нельзя вынимать её во время игры.
 
-**Почему плагин не переносит сохранения сам.** Отображение игр в Cartridge — саморегулирующаяся структура: она постоянно сверяется с тем, что действительно лежит на вставленном накопителе, и держит библиотеку в порядке. Сохранения в это не вписываются: у каждого пользователя папки сохранений могут быть настроены в разных местах, и угадывать их — значит либо ошибаться, либо заставлять всех хранить сохранения по единой модели. К тому же сохранения — самые ценные файлы на Деке, а главное правило плагина — никогда не трогать ваши файлы. Игры на накопитель вы всё равно копируете в режиме рабочего стола — там же при желании можно взять файл сохранения и поделиться им.
+<details>
+<summary><b>Почему плагин не переносит сохранения сам</b></summary>
+
+Отображение игр в Cartridge — саморегулирующаяся структура: она постоянно сверяется с тем, что действительно лежит на вставленном накопителе, и держит библиотеку в порядке. Сохранения в это не вписываются: у каждого пользователя папки сохранений могут быть настроены в разных местах, и угадывать их — значит либо ошибаться, либо заставлять всех хранить сохранения по единой модели. К тому же сохранения — самые ценные файлы на Деке, а главное правило плагина — никогда не трогать ваши файлы. Игры на накопитель вы всё равно копируете в режиме рабочего стола — там же при желании можно взять файл сохранения и поделиться им.
+
+</details>
 
 ### 📖 Как пользоваться — разбор каждого экрана
+
+<details>
+<summary><b>Показать все экраны со скриншотами</b></summary>
+
 Cartridge открывается из меню быстрого доступа: кнопка **…** → значок вилки Decky → **Cartridge**. Цифры ниже совпадают с цифрами на скриншотах.
 
 > [!NOTE]
@@ -358,6 +402,8 @@ Cartridge открывается из меню быстрого доступа: 
 
 Если Cartridge найдёт игры, скрытые раньше (например, старым скриптом Cartridge), он покажет **ПЕРВЫЙ ЗАПУСК · PLAYER 1 READY**: **ДОВЕРИТЬ ВСЕ ИГРЫ С КАРТ**, **Выбрать по одной** или **Оставить как есть**. Остальные скрытые игры он не трогает.
 
+</details>
+
 ### Полезно знать
 > [!TIP]
 > **Между извлечением и вставкой карты ждать не нужно** — SteamOS отпускает карту примерно за 0,05 секунды. Замерено на настоящем Steam Deck: после извлечения игры с карты скрываются примерно за 1,5 секунды.
@@ -380,6 +426,13 @@ Cartridge открывается из меню быстрого доступа: 
 https://github.com/user-attachments/assets/6e4e68fb-44f1-45be-be74-03b82067969a
 
 **Cartridge** ist ein Decky-Loader-Plugin, das microSD-Karten und USB-Laufwerke zu echten Spielmodulen für Nicht-Steam-Spiele macht. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
+
+> [!TIP]
+> **Das Wichtigste**
+> - **Hot-Swap:** Karte raus — ihre Spiele verschwinden, Karte rein — sie sind wieder da.
+> - **Ohne Steam ROM Manager:** Emulatorspiele erscheinen von selbst und starten sofort.
+> - **Familienmodus:** eine Kopie der Spiele — für alle Steam-Konten auf dem Deck.
+> - **Karte einfach teilen:** auf einem anderen Deck mit Cartridge erscheinen ihre Spiele von selbst, mit Covern.
 
 ### Funktionen
 - **Hot-Swap:** Karte herausziehen — ihre Spiele werden ausgeblendet; wieder einstecken — sie kehren zurück. Keine „Auswerfen“-Taste, einfach die Karte herausnehmen.
@@ -439,9 +492,14 @@ Cartridge sucht Spiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<Sy
 - **PC-Ports:** füge die Startdatei des Spiels von der Karte als Nicht-Steam-Spiel zu Steam hinzu („Ein Nicht-Steam-Spiel hinzufügen“ im Desktop-Modus). Danach blendet Cartridge es zusammen mit der Karte ein und aus.
 
 > [!NOTE]
-> **Warum Emulatorspiele automatisch kommen und PC-Ports nicht.** Ein Emulatorspiel hat einen „Abspieler“ — den Emulator. Cartridge weiß, welcher Emulator PS2-, GBA- und andere Dateien öffnet, findet solche Spiele daher selbst in `Emulation/roms` und legt die Steam-Verknüpfung mit dem richtigen Emulator selbst an. Ein PC-Spiel ist sein eigener Abspieler: Es startet über seine eigene `.exe` mit Proton, und das Plugin kann nicht sicher erraten, welche Datei im Ordner das eigentliche Spiel ist und welche ein Installer oder Hilfsprogramm. Statt zu raten und deine Bibliothek mit Müll-Verknüpfungen zu füllen, lässt es dich Steam einmal zeigen, was gestartet wird — und verwaltet das Spiel danach zusammen mit der Karte. Diese Regel zieht sich durch das ganze Plugin: Es macht selbst nur das, worüber es sich sicher ist.
->
 > Füge Dateien von Emulatorspielen nicht von Hand als Nicht-Steam-Spiele zu Steam hinzu — Steam würde versuchen, die Datei selbst zu starten statt des Emulators. Kopiere sie einfach nach `Emulation/roms/<System>/`, und Cartridge bietet an, sie hinzuzufügen.
+
+<details>
+<summary><b>Warum Emulatorspiele automatisch kommen und PC-Ports nicht</b></summary>
+
+Ein Emulatorspiel hat einen „Abspieler“ — den Emulator. Cartridge weiß, welcher Emulator PS2-, GBA- und andere Dateien öffnet, findet solche Spiele daher selbst in `Emulation/roms` und legt die Steam-Verknüpfung mit dem richtigen Emulator selbst an. Ein PC-Spiel ist sein eigener Abspieler: Es startet über seine eigene `.exe` mit Proton, und das Plugin kann nicht sicher erraten, welche Datei im Ordner das eigentliche Spiel ist und welche ein Installer oder Hilfsprogramm. Statt zu raten und deine Bibliothek mit Müll-Verknüpfungen zu füllen, lässt es dich Steam einmal zeigen, was gestartet wird — und verwaltet das Spiel danach zusammen mit der Karte. Diese Regel zieht sich durch das ganze Plugin: Es macht selbst nur das, worüber es sich sicher ist.
+
+</details>
 
 **Spiele auf ein USB-Laufwerk bringen:**
 1. Formatiere das Laufwerk in Steam (**Einstellungen → Speicher**). SteamOS formatiert es als ext4 — Windows kann das nicht öffnen, kopiere die Spiele also auf dem Deck selbst.
@@ -454,9 +512,18 @@ Cartridge fasst Spielstände nicht an — darum kümmern sich wie gewohnt der Em
 > [!TIP]
 > **Sollen deine Spielstände mit der Karte reisen?** Die meisten Emulatoren (RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin und andere) lassen dich den Speicherordner in ihren Einstellungen wählen. Stelle ihn einmal auf einen Ordner auf der Karte oder dem Laufwerk — z. B. `Emulation/saves` —, dann liegen die Spielstände direkt auf der Karte. Auf einem anderen Deck stellst du den Emulator einmal auf denselben Ordner. Cartridge hält Spielstanddateien und `saves`/`states`-Ordner nie für Spiele, Spielstände auf der Karte sind also sicher. Denk nur daran: Mit Spielständen auf der Karte darfst du sie erst recht nicht während des Spiels herausziehen.
 
-**Warum das Plugin Spielstände nicht selbst überträgt.** Wie Cartridge Spiele ein- und ausblendet, ist eine selbstregulierende Struktur: Sie prüft ständig, was wirklich auf dem eingesteckten Laufwerk liegt, und hält die Bibliothek synchron. Spielstände passen da nicht hinein — jeder kann seine Speicherordner an anderen Orten eingestellt haben, und sie zu erraten hieße entweder Fehler oder alle in ein einheitliches Speichermodell zu zwingen. Außerdem sind Spielstände die wertvollsten Dateien auf einem Deck, und die wichtigste Regel des Plugins lautet, deine Dateien nie anzufassen. Die Spiele kopierst du ohnehin im Desktop-Modus aufs Laufwerk — dort kannst du bei Bedarf auch eine Spielstanddatei nehmen und teilen.
+<details>
+<summary><b>Warum das Plugin Spielstände nicht selbst überträgt</b></summary>
+
+Wie Cartridge Spiele ein- und ausblendet, ist eine selbstregulierende Struktur: Sie prüft ständig, was wirklich auf dem eingesteckten Laufwerk liegt, und hält die Bibliothek synchron. Spielstände passen da nicht hinein — jeder kann seine Speicherordner an anderen Orten eingestellt haben, und sie zu erraten hieße entweder Fehler oder alle in ein einheitliches Speichermodell zu zwingen. Außerdem sind Spielstände die wertvollsten Dateien auf einem Deck, und die wichtigste Regel des Plugins lautet, deine Dateien nie anzufassen. Die Spiele kopierst du ohnehin im Desktop-Modus aufs Laufwerk — dort kannst du bei Bedarf auch eine Spielstanddatei nehmen und teilen.
+
+</details>
 
 ### 📖 Anleitung — jeder Bildschirm erklärt
+
+<details>
+<summary><b>Alle Bildschirme mit Screenshots anzeigen</b></summary>
+
 Cartridge öffnest du über das Schnellzugriffsmenü: Taste **…** → Decky-Stecker-Symbol → **Cartridge**. Die Nummern unten entsprechen den Nummern auf den Screenshots.
 
 > [!NOTE]
@@ -535,6 +602,8 @@ Der Schlüssel bleibt nur auf deinem Deck und landet nie im Protokoll oder auf e
 #### 6. Erster Start nach dem alten Skript
 
 Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript), zeigt es **ERSTER START · PLAYER 1 READY**: **ALLE KARTENSPIELE ANVERTRAUEN**, **Einzeln auswählen** oder **So lassen**. Andere ausgeblendete Spiele bleiben unberührt.
+
+</details>
 
 ### Gut zu wissen
 > [!TIP]
