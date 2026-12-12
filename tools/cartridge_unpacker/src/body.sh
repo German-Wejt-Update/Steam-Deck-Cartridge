@@ -1,6 +1,6 @@
 #!/bin/bash
 # =================================================================
-# PROJECT: Cartridge Unpacker (v.1.1)
+# PROJECT: Cartridge Unpacker (v.1.2)
 # Optional helper for the Cartridge plugin (Steam Deck, Desktop Mode, Dolphin).
 #
 #   * "Make file system": creates the folders Cartridge reads on an external drive:
@@ -27,7 +27,7 @@ export DISPLAY="${DISPLAY:-:0}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 [[ $(locale charmap 2>/dev/null) == "UTF-8" ]] || export LC_ALL=C.UTF-8
 
-VERSION="1.1"
+VERSION="1.2"
 SELF=$(realpath "${BASH_SOURCE[0]}")
 CFG="$HOME/.config/cartridge_unpacker.conf"
 CACHE="$HOME/.cache/cartridge_unpacker"
@@ -97,7 +97,8 @@ T_INSTALLER_DONE="Установщик завершён (код %s)"
 T_FROM_PREFIX="Установщик выбрал свой путь, забираю из песочницы:"
 T_ALSO_PREFIX="Ещё одна новая папка в песочнице, не беру:"
 T_EXTRACT_ERR="Распаковка завершилась с ошибкой (код %s)"
-T_EMPTY="Игра не появилась: папка пуста (установка отменена?)"
+T_EMPTY="Игра не появилась ни в G:\\app, ни в Games (установка отменена или выбран другой путь)"
+T_FROM_GAMES="Установщик поставил игру прямо в Games, забираю на проверку:"
 T_INSTALLER_FAIL="Установщик не доустановил игру (код %s): нет ни одного .exe игры. В Games ничего не положено"
 T_RC_WARN="Установщик вернул код %s, но игра на месте — проверьте её запуск"
 T_NO_GAME_ARCHIVE="В архиве нет .exe игры. Всё распакованное → Загрузки/PC/%s"
@@ -759,6 +760,7 @@ else
     snap() { find "$D_C" -mindepth 1 -maxdepth 3 -type d -not -path "$D_C/windows*" -not -path "$D_C/users*" 2>/dev/null | sort; }
     snap > "$PFX/before.txt"
     mkdir -p "$PFX/pfx/dosdevices" && ln -sfn "$STAGE" "$PFX/pfx/dosdevices/g:"
+    find "$GAMES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort > "$PFX/games_before.txt"
     log "$G" "✔" "$T_SANDBOX"
     WSRC="Z:${SRC//\//\\}"
     case "$KIND" in
@@ -791,6 +793,19 @@ else
             stage 2 "$bestsz" size "$STAGE"
             cp -a "$best" "$STAGE/app" 2>>"$LOG"
             for d in "${NEWD[@]}"; do [ "$d" != "$best" ] && log "$DIM" "·" "$T_ALSO_PREFIX ${d#$D_C/}"; done
+        fi
+    fi
+    # or the user pointed the installer straight into Games: take that new folder for tidying
+    if [ -z "$(find "$STAGE" -mindepth 1 -print -quit 2>/dev/null)" ]; then
+        best=""; bestsz=0
+        while IFS= read -r d; do
+            [ -z "$d" ] && continue
+            sz=$(du -sb "$GAMES/$d" 2>/dev/null | cut -f1)
+            [ "${sz:-0}" -gt "$bestsz" ] && { best="$d"; bestsz=$sz; }
+        done < <(comm -13 "$PFX/games_before.txt" <(find "$GAMES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort))
+        if [ -n "$best" ]; then
+            log "$Y" "▲" "$T_FROM_GAMES ${W}$best${NC}"
+            mv "$GAMES/$best" "$STAGE/app" 2>>"$LOG" || cp -a "$GAMES/$best" "$STAGE/app" 2>>"$LOG"
         fi
     fi
 fi
