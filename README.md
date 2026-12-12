@@ -21,7 +21,14 @@
 
 ## English
 
-https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
+https://github.com/user-attachments/assets/023c2435-4460-4bf1-abe2-7ca336cf34d5
+
+<details>
+<summary><b>What's new in the update — a 2-minute video</b></summary>
+
+https://github.com/user-attachments/assets/df57d87e-69f1-437a-86d2-f191102b227b
+
+</details>
 
 **Cartridge** is a Decky Loader plugin that turns microSD cards and USB drives into real game cartridges for non-Steam games. Insert a card — its games appear in your library. Pull it out — they're gone. Right in Game Mode, with no extra steps.
 
@@ -275,7 +282,14 @@ A separate script for Desktop Mode, not part of the plugin. Right-click in Dolph
 
 ## Русский
 
-https://github.com/user-attachments/assets/006b7781-438f-42df-a9e6-a5409aea8e56
+https://github.com/user-attachments/assets/78976e35-ebb2-4fe9-94f7-2d81d781aefa
+
+<details>
+<summary><b>Что нового в обновлении — видео на 2 минуты</b></summary>
+
+https://github.com/user-attachments/assets/a4d5ccf1-7e60-4cc5-9096-236a31a39139
+
+</details>
 
 **Cartridge** — плагин для Decky Loader, который превращает microSD-карты и USB-накопители в настоящие игровые картриджи для сторонних (non-Steam) игр. Вставил карту — её игры появились в библиотеке. Вынул — исчезли. Прямо в игровом режиме, без лишних шагов.
 
@@ -529,7 +543,14 @@ Cartridge открывается из меню быстрого доступа: 
 
 ## Deutsch
 
-https://github.com/user-attachments/assets/6e4e68fb-44f1-45be-be74-03b82067969a
+https://github.com/user-attachments/assets/fd0a495d-5876-44c2-9ece-a8d70e56fa91
+
+<details>
+<summary><b>Was ist neu im Update — Video, 2 Minuten</b></summary>
+
+https://github.com/user-attachments/assets/78ba58b4-c813-4b93-a5c7-2a394cefcb74
+
+</details>
 
 **Cartridge** ist ein Decky-Loader-Plugin, das microSD-Karten und USB-Laufwerke zu echten Spielmodulen für Nicht-Steam-Spiele macht. Karte rein — ihre Spiele erscheinen in der Bibliothek. Karte raus — sie verschwinden. Direkt im Spielmodus, ohne zusätzliche Schritte.
 
