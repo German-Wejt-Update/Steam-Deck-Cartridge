@@ -55,6 +55,13 @@ T_PROTON="Engine:"
 T_SPACE_OK="Platz: %s frei, ≈ %s nötig"
 T_SANDBOX="Sandbox bereit, Steam ist nicht beteiligt"
 T_INSTALLER_DONE="Installer beendet (Code %s)"
+T_WAIT_USER="Warte, bis du die Installation im Installer-Fenster abgeschlossen hast..."
+T_ASK_DONE="Ist die Installation im Installer-Fenster abgeschlossen?
+
+Wenn das Installer-Fenster noch offen ist, warte bis zum Ende der Installation und schließe es, dann drücke „Installation fertig“."
+T_BTN_DONE="Installation fertig"
+T_BTN_CANCEL="Abbrechen"
+T_CANCELLED="Entpacken abgebrochen"
 T_WAIT_INSTALLER="Der Installer arbeitet noch (er hat sich neu gestartet) — warte, bis er fertig ist..."
 T_FROM_PREFIX="Der Installer hat einen eigenen Pfad gewählt, hole es aus der Sandbox:"
 T_ALSO_PREFIX="Noch ein neuer Ordner in der Sandbox, wird nicht übernommen:"

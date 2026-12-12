@@ -55,6 +55,13 @@ T_PROTON="Engine:"
 T_SPACE_OK="Space: %s free, ≈ %s needed"
 T_SANDBOX="Sandbox ready, Steam is not involved"
 T_INSTALLER_DONE="Installer finished (code %s)"
+T_WAIT_USER="Waiting for you to finish the installation in the installer window..."
+T_ASK_DONE="Has the installation in the installer window finished?
+
+If the installer window is still open, wait until the installation is over and close it, then press \"Installation finished\"."
+T_BTN_DONE="Installation finished"
+T_BTN_CANCEL="Cancel"
+T_CANCELLED="Unpacking cancelled"
 T_WAIT_INSTALLER="The installer is still working (it restarted itself) — waiting for it to finish..."
 T_FROM_PREFIX="The installer used its own path, taking it from the sandbox:"
 T_ALSO_PREFIX="Another new folder in the sandbox, not taken:"

@@ -1,6 +1,6 @@
 #!/bin/bash
 # =================================================================
-# PROJECT: Cartridge Unpacker (v.1.4)
+# PROJECT: Cartridge Unpacker (v.1.5)
 # Optional helper for the Cartridge plugin (Steam Deck, Desktop Mode, Dolphin).
 #
 #   * "Make file system": creates the folders Cartridge reads on an external drive:
@@ -27,7 +27,7 @@ export DISPLAY="${DISPLAY:-:0}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 [[ $(locale charmap 2>/dev/null) == "UTF-8" ]] || export LC_ALL=C.UTF-8
 
-VERSION="1.4"
+VERSION="1.5"
 SELF=$(realpath "${BASH_SOURCE[0]}")
 CFG="$HOME/.config/cartridge_unpacker.conf"
 CACHE="$HOME/.cache/cartridge_unpacker"
@@ -94,6 +94,13 @@ T_PROTON="Engine:"
 T_SPACE_OK="Space: %s free, ≈ %s needed"
 T_SANDBOX="Sandbox ready, Steam is not involved"
 T_INSTALLER_DONE="Installer finished (code %s)"
+T_WAIT_USER="Waiting for you to finish the installation in the installer window..."
+T_ASK_DONE="Has the installation in the installer window finished?
+
+If the installer window is still open, wait until the installation is over and close it, then press \"Installation finished\"."
+T_BTN_DONE="Installation finished"
+T_BTN_CANCEL="Cancel"
+T_CANCELLED="Unpacking cancelled"
 T_WAIT_INSTALLER="The installer is still working (it restarted itself) — waiting for it to finish..."
 T_FROM_PREFIX="The installer used its own path, taking it from the sandbox:"
 T_ALSO_PREFIX="Another new folder in the sandbox, not taken:"
@@ -801,6 +808,16 @@ else
     [ -n "$WS" ] && WINEPREFIX="$PFX/pfx" "$WS" -w 2>/dev/null
     wait_sandbox
     dlog "all sandbox processes ended after $((SECONDS - T_RUN))s; files in G:\\=$(find "$STAGE" -mindepth 1 2>/dev/null | wc -l)"
+    # some installers hand over to a second process and return at once (Proton then reports e.g. 253),
+    # and that process cannot always be seen from here. With a window installer the user knows best:
+    # we wait until they say the installation is over, and only then look for the game.
+    if [ "$KIND" == inno ] || [ "$KIND" == exe ]; then
+        log "$DIM" "·" "$T_WAIT_USER"
+        kdialog --title "Cartridge Unpacker" --yes-label "$T_BTN_DONE" --no-label "$T_BTN_CANCEL" --yesno "$T_ASK_DONE" 2>/dev/null \
+            || { dlog "user cancelled at the 'installation finished?' question"; fail "$T_CANCELLED"; }
+        dlog "user confirmed the end of installation after $((SECONDS - T_RUN))s"
+        wait_sandbox
+    fi
     log "$G" "✔" "$(printf "$T_INSTALLER_DONE" "$rc")"
     rm -f "$PFX/pfx/dosdevices/g:"
     # the installer may have ignored G:\app and used its own path: take new folders from the sandbox
