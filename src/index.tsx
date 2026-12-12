@@ -26,7 +26,7 @@ import { servicesReady, sideMenuOpen } from "./steam";
 import { holdReason, loginSettled, opened, setWindowLog, showing } from "./answer";
 import { addShortcut, applyDesired, applyDesiredRecorded, ART_TYPE, appName, currentAccount, holdRunning, inGame, isHidden, markPathTried, onResume, PathFix, PathTry, pendingPathFixes, personaName, ready, removeShortcut, runningAppId, setArtwork, tileLoaded, updateShortcutPath } from "./steam";
 
-const VERSION = "0.3.24";      // = package.json (проверяет tests/ui.test.mjs)
+const VERSION = "0.3.25";      // = package.json (проверяет tests/ui.test.mjs)
 const ROUTE_MAKE = "/cartridge/make";
 const ROUTE_MANAGER = "/cartridge/manager";   // 0.3.24 «Менеджер игр»
 const ROUTE_LANG = "/cartridge/language";     // 0.3.24 выбор языка — своя страница (выпадающий список Steam ломал прокрутку)

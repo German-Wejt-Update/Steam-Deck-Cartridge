@@ -77,6 +77,8 @@
   "slot.tag_foreign": "他人の",
   "unit.gb": "{n} GB",
   "unit.tb": "{n} TB",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB",
   "slot.usage": "使用中 {used} / {total}",
   "btn.back": "戻る",
   "log.title": "ログ",

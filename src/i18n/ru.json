@@ -77,6 +77,8 @@
   "slot.tag_foreign": "ЧУЖАЯ",
   "unit.gb": "{n} ГБ",
   "unit.tb": "{n} ТБ",
+  "unit.kb": "{n} КБ",
+  "unit.mb": "{n} МБ",
   "slot.usage": "занято {used} из {total}",
   "btn.back": "Назад",
   "log.title": "ЖУРНАЛ",

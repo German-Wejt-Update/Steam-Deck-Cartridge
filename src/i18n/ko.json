@@ -77,6 +77,8 @@
   "slot.tag_foreign": "외부",
   "unit.gb": "{n} GB",
   "unit.tb": "{n} TB",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB",
   "slot.usage": "{total} 중 {used} 사용",
   "btn.back": "뒤로",
   "log.title": "로그",

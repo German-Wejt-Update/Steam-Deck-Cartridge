@@ -77,6 +77,8 @@
   "slot.tag_foreign": "外来",
   "unit.gb": "{n} GB",
   "unit.tb": "{n} TB",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB",
   "slot.usage": "已用 {used} / {total}",
   "btn.back": "返回",
   "log.title": "日志",

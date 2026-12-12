@@ -77,6 +77,8 @@
   "slot.tag_foreign": "YABANCI",
   "unit.gb": "{n} GB",
   "unit.tb": "{n} TB",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB",
   "slot.usage": "{total} alanın {used} kadarı dolu",
   "btn.back": "Geri",
   "log.title": "GÜNLÜK",

@@ -77,6 +77,8 @@
   "slot.tag_foreign": "ÉTRANGÈRE",
   "unit.gb": "{n} Go",
   "unit.tb": "{n} To",
+  "unit.kb": "{n} Ko",
+  "unit.mb": "{n} Mo",
   "slot.usage": "{used} sur {total} utilisés",
   "btn.back": "Retour",
   "log.title": "JOURNAL",

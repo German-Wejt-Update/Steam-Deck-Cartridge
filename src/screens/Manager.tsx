@@ -6,10 +6,12 @@
 // недоступно, «Удалить» работает. Ход переноса — раз в секунду и только пока перенос идёт и окно открыто.
 import { DialogButton, Focusable, Navigation, ToggleField } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
-import { isErr, managerCancel, managerCopy, managerDelete, ManagerList, managerList, managerMove, managerPlanDelete, managerStatus,
+import { addEventListener, removeEventListener } from "@decky/api";
+import { cardsInfo, isErr, managerCancel, managerCopy, managerDelete, ManagerList, managerList, managerMove, managerPlanDelete, managerStatus,
          MoveStatus, selected } from "../backend";
 import { t } from "../i18n";
-import { C, Label, Note, Primary, Screen, size, toPanel, WriteBusy } from "../ui";
+import { afterDrives, driveKey } from "../mgrdrives";
+import { C, Label, Note, Primary, Screen, sizeFine, toPanel, WriteBusy } from "../ui";
 import { runningAppId } from "../steam";
 import { QUIET_FOCUS, ROOT } from "../style";
 import { ProgressMode, ProgressWindow } from "../progress";
@@ -33,6 +35,11 @@ const ROW = { display: "flex", gap: 14, flexWrap: "nowrap", alignItems: "center"
 const ITEM = { flex: "0 1 auto", minWidth: 0 } as const;
 const FIT = { width: "100%", minWidth: 0, padding: "10px 12px", whiteSpace: "nowrap", fontSize: 15, letterSpacing: 0,
   overflow: "hidden", textOverflow: "ellipsis" } as const;
+// 0.3.25 (эскиз владельца ManagerButtons, 12.12.2026): ряд ПЕРЕНЕСТИ · КОПИРОВАТЬ · Отмена · УДАЛИТЬ — один ряд, для всех
+// языков одинаково: шрифт 13, поля по бокам 8, промежуток 10 — подписи целиком на всех 13 языках (de/uk ≈ 582 из 651 px);
+// многоточие осталось только страховкой на будущий язык. Подтверждение удаления (ДА/НЕТ) — по-прежнему ROW/FIT.
+const FOOT_ROW = { ...ROW, gap: 10 } as const;
+const FOOT_FIT = { ...FIT, padding: "10px 8px", fontSize: 13 } as const;
 const NO_FOCUS = { autoFocus: true } as any;     // подтверждение удаления: фокус сразу на «НЕТ»
 // CORE_LOGIC §11 (владелец 12.12.2026): навигацию задаёт раскладка групп Steam — список и обе его части столбики
 // (flow-children column, scrollIntoViewWhenChildFocused); прокручивает Steam сам, своей докрутки и обработчиков
@@ -90,9 +97,30 @@ export default function Manager() {
   useEffect(() => { managerStatus().then((s) => { if (s.state === "copy" || s.state === "install") poll(); }); }, []);
   useEffect(() => { load(src); }, [src]);
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
+  // 0.3.25 (владелец 12.12.2026): вставили / вынули накопитель при открытом «Менеджере» — список обновляется сам,
+  // по событию сверки бэкенда (без своего опроса); логика — mgrdrives.ts
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const keyRef = useRef<string | null>(null);
+  const busyRef = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    cardsInfo().then((c) => { if (alive && !isErr(c) && keyRef.current === null) keyRef.current = driveKey(c); });
+    const onDrives = async () => {
+      const c = await cardsInfo();
+      if (!alive || isErr(c)) return;
+      const r = afterDrives(keyRef.current, c, srcRef.current, busyRef.current);
+      keyRef.current = r.key;
+      if (!r.reload) return;
+      if (r.src !== srcRef.current) setSrc(r.src); else loadRef.current(srcRef.current);
+    };
+    const listener = addEventListener<[unknown]>("cartridge_state", onDrives);
+    return () => { alive = false; removeEventListener("cartridge_state", listener); };
+  }, []);
 
   const running = () => runningAppId() ?? 0;
   const busy = !!job && (job.state === "copy" || job.state === "install");
+  busyRef.current = busy;
   const moveMode: ProgressMode = job?.mode === "copy" ? "copy" : "move";
   const nameOf = (rel: string) => names.current.get(rel) ?? l?.games.find((g) => g.rel === rel)?.name ?? rel.split("/").pop() ?? "";
   const target = l?.targets.find((x) => x.uuid === dst);
@@ -172,13 +200,13 @@ export default function Manager() {
     // они отрезали кнопки внизу (проверено: 89db, 7364, 7939).
     <Focusable style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20, width: "100%" }} onGamepadDirection={toList}>
       <DriveBox kicker={t("manager.from")} name={driveName(l)}
-                sub={t("manager.used", { n: l.games.length, size: size(l.used) })} />
+                sub={t("manager.used", { n: l.games.length, size: sizeFine(l.used) })} />
       <Focusable style={{ display: "flex", justifyContent: "center" }}>
         <DialogButton style={{ width: "auto", padding: "8px 18px" }} disabled={!target || busy || !!ask} onClick={swap}>
           {t("manager.swap")}
         </DialogButton>
       </Focusable>
-      {target ? <DriveBox kicker={t("manager.to")} name={driveName(target)} sub={t("manager.free", { size: size(target.free) })}
+      {target ? <DriveBox kicker={t("manager.to")} name={driveName(target)} sub={t("manager.free", { size: sizeFine(target.free) })}
                           onClick={l.targets.length > 1 ? nextTarget : undefined} />
         : <DriveBox kicker={t("manager.to")} name="—" sub={t("manager.no_target")} />}
     </Focusable>
@@ -188,7 +216,7 @@ export default function Manager() {
   // их Steam не пропускает. Без обработчиков крестовины (они отрезали кнопки внизу).
   const field = (g: ManagerList["games"][number]) => (
     <ToggleField key={g.rel} label={g.name} disabled={!!g.unclear || busy || !!ask} checked={picked.has(g.rel)}
-                 description={`${g.system.toUpperCase()}${g.size != null ? " · " + size(g.size) : ""}${g.unclear ? " · " + t("manager.err.unclear") : ""}${there(g, dst) ? " · " + t("manager.already") : ""}`}
+                 description={`${g.system.toUpperCase()}${g.size != null ? " · " + sizeFine(g.size) : ""}${g.unclear ? " · " + t("manager.err.unclear") : ""}${there(g, dst) ? " · " + t("manager.already") : ""}`}
                  onChange={(v: boolean) => { const s = new Set(picked); if (v) s.add(g.rel); else s.delete(g.rel); setPicked(s); }} />
   );
   const row = (g: ManagerList["games"][number]) => g.unclear || busy || ask
@@ -204,7 +232,7 @@ export default function Manager() {
     <div className="cart-mgr-foot">
       {!ask && l && <div style={{ margin: "0 0 10px", fontSize: 14, color: clash || (sel.length && target && !fits) ? "#ff4d4d" : C.dim,
                     fontWeight: clash || (sel.length && target && !fits) ? 700 : 400 }}>
-        {t(clash ? "manager.clash" : sel.length && target && !fits ? "manager.nofit" : "manager.picked", { n: sel.length, size: size(selSize) })}
+        {t(clash ? "manager.clash" : sel.length && target && !fits ? "manager.nofit" : "manager.picked", { n: sel.length, size: sizeFine(selSize) })}
       </div>}
       {ask && l && (                                /* эскиз владельца: подтверждение — красная рамка под списком */
         <div style={{ border: "3px solid #ff4d4d", background: "#1e1414", padding: "12px 18px", marginTop: 0 }}>
@@ -220,11 +248,11 @@ export default function Manager() {
         </div>
       )}
       {!ask && (
-        <Focusable style={ROW}>                       {/* эскиз: в один ряд, по ширине надписи */}
-          <div style={ITEM}><Primary><DialogButton style={FIT} disabled={!canMove} onClick={() => move()}>{t("manager.move")}</DialogButton></Primary></div>
-          <div style={ITEM}><DialogButton style={FIT} disabled={!canMove} onClick={() => move(true)}>{t("manager.copy")}</DialogButton></div>
-          <div style={ITEM}><DialogButton style={FIT} onClick={cancel}>{t("manager.cancel")}</DialogButton></div>
-          <div style={ITEM}><DialogButton style={{ ...FIT, ...DANGER }} disabled={!sel.length || busy} onClick={planDelete}>{t("manager.delete")}</DialogButton></div>
+        <Focusable style={FOOT_ROW}>                       {/* эскиз: в один ряд, по ширине надписи */}
+          <div style={ITEM}><Primary><DialogButton style={FOOT_FIT} disabled={!canMove} onClick={() => move()}>{t("manager.move")}</DialogButton></Primary></div>
+          <div style={ITEM}><DialogButton style={FOOT_FIT} disabled={!canMove} onClick={() => move(true)}>{t("manager.copy")}</DialogButton></div>
+          <div style={ITEM}><DialogButton style={FOOT_FIT} onClick={cancel}>{t("manager.cancel")}</DialogButton></div>
+          <div style={ITEM}><DialogButton style={{ ...FOOT_FIT, ...DANGER }} disabled={!sel.length || busy} onClick={planDelete}>{t("manager.delete")}</DialogButton></div>
         </Focusable>
       )}
     </div>

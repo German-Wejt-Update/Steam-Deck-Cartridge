@@ -77,6 +77,8 @@
   "slot.tag_foreign": "OBCA",
   "unit.gb": "{n} GB",
   "unit.tb": "{n} TB",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB",
   "slot.usage": "zajęte {used} z {total}",
   "btn.back": "Wstecz",
   "log.title": "DZIENNIK",

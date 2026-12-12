@@ -10,6 +10,7 @@ import { FONT_FACES } from "./fonts.gen";
 import { C, css, MONO, PIXEL, QUIET_FOCUS, ROOT } from "./style";
 import { holdTop, scrollerOf } from "./panel";
 import { t } from "./i18n";
+import { sizePart } from "./units";
 
 export { C };
 
@@ -108,6 +109,12 @@ export function size(bytes: number): string {
   const gb = bytes / 1e9;
   if (gb >= 1000) return t("unit.tb", { n: (gb / 1000).toFixed(1) });
   return t("unit.gb", { n: gb >= 100 ? Math.round(gb) : gb.toFixed(1) });
+}
+
+// 0.3.25 (владелец 12.12.2026): «Менеджер игр» — КБ / МБ / ГБ / ТБ (units.ts); от 1 ГБ — как size()
+export function sizeFine(bytes: number): string {
+  const p = sizePart(bytes);
+  return t(p.key, { n: p.n });
 }
 
 // Карточка вставленной карты в форме картриджа: вырез сверху, метка СВОЯ/ЧУЖАЯ, заполненность.

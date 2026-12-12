@@ -77,6 +77,8 @@
   "slot.tag_foreign": "AJENA",
   "unit.gb": "{n} GB",
   "unit.tb": "{n} TB",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB",
   "slot.usage": "{used} de {total} usados",
   "btn.back": "Atrás",
   "log.title": "REGISTRO",
