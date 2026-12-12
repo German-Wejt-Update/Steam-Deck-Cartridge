@@ -56,6 +56,7 @@ T_SPACE_OK="Space: %s free, ≈ %s needed"
 T_SANDBOX="Sandbox ready, Steam is not involved"
 T_INSTALLER_DONE="Installer finished (code %s)"
 T_WAIT_USER="Waiting for you to finish the installation in the installer window..."
+T_WAIT_WINDOW="The installer window is open — waiting until it closes:"
 T_ASK_DONE="Has the installation in the installer window finished?
 
 If the installer window is still open, wait until the installation is over and close it, then press \"Installation finished\"."
