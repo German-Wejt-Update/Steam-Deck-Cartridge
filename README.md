@@ -167,9 +167,11 @@ Open Cartridge from the Quick Access menu (**…** button → Decky plug icon �
 4. **Check now.** Runs a check right away. Normally you never need it: the plugin checks by itself when a card is inserted or removed.
 5. **RESTORE ALL.** Shows every game the plugin has hidden — for example, before uninstalling. It also turns on Observe mode, so the games are not hidden again.
 6. **Observe mode.** **On after installation — switch it off once**, otherwise hot-swap doesn't work (details above).
-7. **Language.** 13 languages, or "Same as Steam".
+7. **Language.** Opens its own page: 13 languages, or "Same as Steam".
 8. **Family mode.** Games from cards and drives for every account on this Deck (details above).
 9. **Ask about foreign cards and drives.** Asks before adding games from a cartridge made on another Deck.
+
+Right under **MAKE CARTRIDGE** there is the **Game Manager** button (section 8).
 
 <p align="center"><img src="docs/media/guide/02_panel_more.png" alt="Cartridge panel: artwork, key, emulators, log and a USB drive" width="100%"></p>
 
@@ -234,6 +236,16 @@ If Cartridge finds games hidden earlier (for example, by the old Cartridge scrip
 #### 7. Hidden games
 
 Older versions could leave a game hidden although its drive is inserted. Cartridge finds such games once and shows **HIDDEN GAMES**: tick the ones to show → **SHOW CHECKED**, or **Keep hidden** for games you hid yourself. The answer is remembered — it doesn't ask again.
+
+#### 8. Game Manager
+
+<p align="center"><img src="docs/media/guide/06_manager.png" alt="Game Manager: From and To, emulator games and PC games, Move, Copy, Cancel, Delete" width="100%"></p>
+
+On the left — **From** and **To** (**⇅ swap** turns them around), with the number of games and free space. On the right — the games of the **From** drive, emulator games and PC games separately; tick the ones you need. At the bottom — how much is selected and whether it fits, then **Move** · **Copy** · **Cancel** · **Delete**. While the files are being copied or deleted, a small window shows the progress:
+
+<p align="center"><img src="docs/media/guide/07_progress.png" alt="Progress window: a Steam Deck, COPYING.., 2 of 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Delete forever? Yes, delete / No" width="60%"></p>
+
+**Delete** always asks once more — **Delete forever?** — and only the files of the chosen games are removed.
 
 </details>
 
@@ -409,9 +421,11 @@ Cartridge открывается из меню быстрого доступа: 
 4. **Сверить сейчас.** Проверка прямо сейчас. Обычно не нужна: плагин сам проверяет, когда карту вставили или вынули.
 5. **ВЕРНУТЬ ВСЁ.** Показывает все игры, которые скрыл плагин, — например, перед удалением плагина. Заодно включает «Наблюдение», чтобы игры не скрылись снова.
 6. **Наблюдение.** **После установки включено — выключите один раз**, иначе горячая замена не работает (подробно — выше).
-7. **Язык.** 13 языков или «Как в Steam».
+7. **Язык.** Открывает свою страницу: 13 языков или «Как в Steam».
 8. **Семейный режим.** Игры с карт и накопителей — всем аккаунтам этого Дека (подробно — выше).
 9. **Спрашивать про чужие карты и накопители.** Спросит, прежде чем добавить игры с картриджа, сделанного на другом Деке.
+
+Сразу под **СДЕЛАТЬ КАРТРИДЖ** — кнопка **«Менеджер игр»** (раздел 8).
 
 <p align="center"><img src="docs/media/guide/02_panel_more.png" alt="Панель Cartridge: обложки, ключ, эмуляторы, журнал и USB-накопитель" width="100%"></p>
 
@@ -476,6 +490,16 @@ Cartridge открывается из меню быстрого доступа: 
 #### 7. Скрытые игры
 
 Прошлые версии могли оставить игру скрытой, хотя её накопитель вставлен. Cartridge один раз находит такие игры и показывает окно **СКРЫТЫЕ ИГРЫ**: отметьте те, что нужно показать, → **ПОКАЗАТЬ ОТМЕЧЕННЫЕ**, или **Оставить скрытыми** — для игр, которые вы скрыли сами. Ответ запоминается, больше не спросит.
+
+#### 8. Менеджер игр
+
+<p align="center"><img src="docs/media/guide/06_manager.png" alt="Менеджер игр: Откуда и Куда, игры эмуляторов и игры для ПК, кнопки" width="100%"></p>
+
+Слева — **«Откуда»** и **«Куда»** (**«⇅ поменять»** меняет их местами), с числом игр и свободным местом. Справа — игры накопителя **«Откуда»**, игры эмуляторов и игры для ПК отдельно; отметьте нужные. Внизу — сколько выбрано и поместится ли, затем **Перенести** · **Копировать** · **Отмена** · **Удалить**. Пока файлы копируются или удаляются, ход показывает небольшое окно:
+
+<p align="center"><img src="docs/media/guide/07_progress.png" alt="Окно хода: Steam Deck, копирование, 2 из 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Удалить навсегда? Да, удалить / Нет" width="60%"></p>
+
+**Удаление** всегда спрашивает ещё раз — **«Удалить навсегда?»**, — и удаляются только файлы выбранных игр. (Скриншоты — английская версия плагина.)
 
 </details>
 
@@ -651,9 +675,11 @@ Cartridge öffnest du über das Schnellzugriffsmenü: Taste **…** → Decky-St
 4. **Jetzt prüfen.** Prüft sofort. Normalerweise nicht nötig: Das Plugin prüft selbst, wenn eine Karte eingesteckt oder entfernt wird.
 5. **ALLES ZURÜCK.** Zeigt alle Spiele, die das Plugin ausgeblendet hat — z. B. vor dem Deinstallieren. Schaltet dabei den Beobachtungsmodus ein.
 6. **Beobachtungsmodus.** **Nach der Installation an — einmal ausschalten**, sonst funktioniert Hot-Swap nicht (Details oben).
-7. **Sprache.** 13 Sprachen oder „Wie in Steam“.
+7. **Sprache.** Öffnet eine eigene Seite: 13 Sprachen oder „Wie in Steam“.
 8. **Familienmodus.** Spiele von Karten und Laufwerken für alle Konten dieses Decks (Details oben).
 9. **Bei fremden Karten und Laufwerken fragen.** Fragt, bevor Spiele von einer Cartridge eines anderen Decks hinzugefügt werden.
+
+Direkt unter **CARTRIDGE ERSTELLEN** liegt die Taste **Spielemanager** (Abschnitt 8).
 
 <p align="center"><img src="docs/media/guide/02_panel_more.png" alt="Cartridge-Panel: Grafiken, Schlüssel, Emulatoren, Protokoll und ein USB-Laufwerk" width="100%"></p>
 
@@ -718,6 +744,16 @@ Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript)
 #### 7. Versteckte Spiele
 
 Ältere Versionen konnten ein Spiel ausgeblendet lassen, obwohl sein Laufwerk steckt. Cartridge findet solche Spiele einmal und zeigt **VERSTECKTE SPIELE**: die anzuzeigenden ankreuzen → **MARKIERTE ZEIGEN**, oder **Versteckt lassen** für Spiele, die du selbst ausgeblendet hast. Die Antwort wird gemerkt, es fragt nicht wieder.
+
+#### 8. Spielemanager
+
+<p align="center"><img src="docs/media/guide/06_manager.png" alt="Spielemanager: Von und Nach, Emulatorspiele und PC-Spiele, Tasten" width="100%"></p>
+
+Links — **Von** und **Nach** (**⇅ tauschen** dreht sie um), mit Anzahl der Spiele und freiem Platz. Rechts — die Spiele des Laufwerks **Von**, Emulator- und PC-Spiele getrennt; die gewünschten ankreuzen. Unten — wie viel ausgewählt ist und ob es passt, dann **Verschieben** · **Kopieren** · **Abbrechen** · **Löschen**. Während Dateien kopiert oder gelöscht werden, zeigt ein kleines Fenster den Fortschritt:
+
+<p align="center"><img src="docs/media/guide/07_progress.png" alt="Fortschrittsfenster: Steam Deck, Kopieren, 2 von 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Endgültig löschen? Ja, löschen / Nein" width="60%"></p>
+
+**Löschen** fragt immer noch einmal nach — **„Endgültig löschen?“** —, und nur die Dateien der gewählten Spiele werden entfernt. (Screenshots: englische Version des Plugins.)
 
 </details>
 
