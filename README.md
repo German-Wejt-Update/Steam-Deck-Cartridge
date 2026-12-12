@@ -108,7 +108,7 @@ Ready PC games (already installed, not installers) go into their own folders on 
 ```
 
 - One folder per game. Leave **exactly one launching `.exe`** in the root of the game folder — Cartridge finds it, adds the game with **Proton Experimental** and hides and shows it with the card, in family mode too.
-- Helper programs (uninstallers, crash handlers, redistributables, Proton's `steam.exe`) are recognised and never taken for the game. If the root holds two or more real `.exe`, the plugin doesn't guess — the panel shows "unclear what to launch".
+- Helper programs (uninstallers, crash handlers, redistributables, Proton's `steam.exe`) are recognised and never taken for the game. If the root holds two or more real `.exe`, the plugin doesn't guess — the panel shows **unclear what to launch**.
 - The game's `.exe` sits in a subfolder? Add it to Steam once as a non-Steam game ("Add a Non-Steam Game" in Desktop Mode). Cartridge remembers that choice, gives it to the other accounts and writes it into the cartridge.
 - Covers: put your own into `Proton/PC/Covers/<game folder>/`; missing ones come from SteamGridDB. **Make cartridge** saves PC games and their covers too.
 - Need a ready folder from an installer? See [Cartridge Unpacker](#-optional-helper-cartridge-unpacker).
@@ -122,10 +122,10 @@ An emulator game has a "player" — the emulator, and Cartridge knows which one 
 
 ### 🗂 Game Manager
 **Game Manager** (the button under **Make cartridge**) moves games between a card and a USB drive, copies them — for example onto a friend's flash drive — and deletes them.
-- Choose **From** and **To**, tick the games (emulator games and PC games are listed separately), then **MOVE** · **COPY** · Cancel · **DELETE**.
+- Choose **From** and **To**, tick the games (emulator games and PC games are listed separately), then **Move** · **Copy** · **Cancel** · **Delete**.
 - Every file is copied and checked by its checksum (sha256) first; on **Move** the source is removed only after that. **Copy** keeps the source and adds only the copied games to the cartridge on the target drive. Missing folders are created by themselves.
-- A game that's already on the target drive is marked "already on the drive" — nothing is ever written over it.
-- **Delete** asks once more, with **NO** selected.
+- A game that's already on the target drive is marked **already on the drive** — nothing is ever written over it.
+- **Delete** asks once more (**Delete forever?**), with **No** selected.
 - A small window with a Steam Deck shows the progress. Don't pull the drives out while it runs.
 - This is the only place where Cartridge touches your game files — and only when you press the button.
 
@@ -350,7 +350,7 @@ Cartridge ищет игры эмуляторов **в тех же папках, 
 ```
 
 - Одна папка — одна игра. Оставьте в корне папки игры **ровно один запускающий `.exe`** — Cartridge найдёт его, добавит игру с **Proton Experimental** и будет скрывать и показывать её вместе с картой, в семейном режиме тоже.
-- Служебные программы (деинсталляторы, обработчики сбоев, установщики библиотек, `steam.exe` от Proton) плагин узнаёт и никогда не принимает за игру. Если в корне два настоящих `.exe` или больше, плагин не угадывает — в панели будет строка «непонятно, что запускать».
+- Служебные программы (деинсталляторы, обработчики сбоев, установщики библиотек, `steam.exe` от Proton) плагин узнаёт и никогда не принимает за игру. Если в корне два настоящих `.exe` или больше, плагин не угадывает — в панели будет строка **«непонятно, что запускать»**.
 - `.exe` игры лежит в подпапке? Один раз добавьте его в Steam как стороннюю игру («Добавить стороннюю игру» в режиме рабочего стола). Cartridge запомнит этот выбор, передаст его другим аккаунтам и запишет в картридж.
 - Обложки: свои кладите в `Proton/PC/Covers/<папка игры>/`, недостающие придут со SteamGridDB. **«Сделать картридж»** сохраняет и игры для ПК, и их обложки.
 - Нужна готовая папка из установщика? См. [Cartridge Unpacker](#-необязательный-помощник-cartridge-unpacker).
@@ -364,10 +364,10 @@ Cartridge ищет игры эмуляторов **в тех же папках, 
 
 ### 🗂 Менеджер игр
 **«Менеджер игр»** (кнопка под **«Сделать картридж»**) переносит игры между SD-картой и USB-накопителем, копирует их — например, на флешку друга — и удаляет.
-- Выберите **«Откуда»** и **«Куда»**, отметьте игры (игры эмуляторов и игры для ПК — в отдельных списках), затем **ПЕРЕНЕСТИ** · **КОПИРОВАТЬ** · Отмена · **УДАЛИТЬ**.
+- Выберите **«Откуда»** и **«Куда»**, отметьте игры (игры эмуляторов и игры для ПК — в отдельных списках), затем **Перенести** · **Копировать** · **Отмена** · **Удалить**.
 - Каждый файл сначала копируется и сверяется по контрольной сумме (sha256); при **переносе** исходник удаляется только после этого. **Копирование** оставляет исходник и дописывает в картридж на целевом накопителе только скопированные игры. Недостающие папки создаются сами.
-- Игра, которая уже есть на целевом накопителе, помечена «уже есть на накопителе» — поверх неё ничего не записывается.
-- **Удаление** спрашивает ещё раз, по умолчанию выбрано **НЕТ**.
+- Игра, которая уже есть на целевом накопителе, помечена **«уже есть на накопителе»** — поверх неё ничего не записывается.
+- **Удаление** спрашивает ещё раз (**«Удалить навсегда?»**), по умолчанию выбрано **«Нет»**.
 - Ход работы показывает небольшое окно со Steam Deck. Пока оно открыто, не вынимайте накопители.
 - Это единственное место, где Cartridge трогает файлы ваших игр, — и только когда вы нажали кнопку.
 
@@ -592,7 +592,7 @@ Fertige PC-Spiele (schon installiert, keine Installer) liegen in eigenen Ordnern
 ```
 
 - Ein Ordner pro Spiel. Lass **genau eine Start-`.exe`** im Hauptordner des Spiels — Cartridge findet sie, fügt das Spiel mit **Proton Experimental** hinzu und blendet es mit der Karte ein und aus, auch im Familienmodus.
-- Hilfsprogramme (Deinstallationsprogramme, Absturz-Handler, Laufzeit-Installer, Protons `steam.exe`) werden erkannt und nie für das Spiel gehalten. Liegen im Hauptordner zwei oder mehr echte `.exe`, rät das Plugin nicht — das Panel zeigt „unklar, was gestartet wird“.
+- Hilfsprogramme (Deinstallationsprogramme, Absturz-Handler, Laufzeit-Installer, Protons `steam.exe`) werden erkannt und nie für das Spiel gehalten. Liegen im Hauptordner zwei oder mehr echte `.exe`, rät das Plugin nicht — das Panel zeigt **„unklar, was gestartet werden soll“**.
 - Die `.exe` des Spiels liegt in einem Unterordner? Füge sie einmal als Nicht-Steam-Spiel zu Steam hinzu („Ein Nicht-Steam-Spiel hinzufügen“ im Desktop-Modus). Cartridge merkt sich diese Wahl, gibt sie an die anderen Konten weiter und schreibt sie in die Cartridge.
 - Cover: eigene nach `Proton/PC/Covers/<Spielordner>/` legen, fehlende kommen von SteamGridDB. **Cartridge erstellen** speichert auch PC-Spiele und ihre Cover.
 - Fertigen Ordner aus einem Installer gebraucht? Siehe [Cartridge Unpacker](#-optionaler-helfer-cartridge-unpacker).
@@ -606,10 +606,10 @@ Ein Emulatorspiel hat einen „Abspieler“ — den Emulator, und Cartridge wei�
 
 ### 🗂 Spielemanager
 Der **Spielemanager** (die Taste unter **Cartridge erstellen**) verschiebt Spiele zwischen SD-Karte und USB-Laufwerk, kopiert sie — z. B. auf den USB-Stick eines Freundes — und löscht sie.
-- **Von** und **Nach** wählen, Spiele ankreuzen (Emulator- und PC-Spiele in getrennten Listen), dann **VERSCHIEBEN** · **KOPIEREN** · Abbrechen · **LÖSCHEN**.
+- **Von** und **Nach** wählen, Spiele ankreuzen (Emulator- und PC-Spiele in getrennten Listen), dann **Verschieben** · **Kopieren** · **Abbrechen** · **Löschen**.
 - Jede Datei wird zuerst kopiert und per Prüfsumme (sha256) kontrolliert; beim **Verschieben** wird die Quelle erst danach entfernt. **Kopieren** behält die Quelle und trägt nur die kopierten Spiele in die Cartridge auf dem Ziellaufwerk ein. Fehlende Ordner werden selbst angelegt.
-- Ein Spiel, das schon auf dem Ziellaufwerk liegt, ist mit „schon auf dem Laufwerk“ markiert — darüber wird nie etwas geschrieben.
-- **Löschen** fragt noch einmal nach, **NEIN** ist vorausgewählt.
+- Ein Spiel, das schon auf dem Ziellaufwerk liegt, ist mit **„bereits auf dem Laufwerk“** markiert — darüber wird nie etwas geschrieben.
+- **Löschen** fragt noch einmal nach (**„Endgültig löschen?“**), **Nein** ist vorausgewählt.
 - Ein kleines Fenster mit einem Steam Deck zeigt den Fortschritt. Solange es läuft, die Laufwerke nicht herausziehen.
 - Das ist die einzige Stelle, an der Cartridge deine Spieldateien anfasst — und nur, wenn du die Taste drückst.
 
@@ -715,9 +715,9 @@ Der Schlüssel bleibt nur auf deinem Deck und landet nie im Protokoll oder auf e
 
 Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript), zeigt es **ERSTER START · PLAYER 1 READY**: **ALLE KARTENSPIELE ANVERTRAUEN**, **Einzeln auswählen** oder **So lassen**. Andere ausgeblendete Spiele bleiben unberührt.
 
-#### 7. Ausgeblendete Spiele
+#### 7. Versteckte Spiele
 
-Ältere Versionen konnten ein Spiel ausgeblendet lassen, obwohl sein Laufwerk steckt. Cartridge findet solche Spiele einmal und zeigt **AUSGEBLENDETE SPIELE**: die anzuzeigenden ankreuzen → **ANGEKREUZTE ANZEIGEN**, oder **Ausgeblendet lassen** für Spiele, die du selbst ausgeblendet hast. Die Antwort wird gemerkt, es fragt nicht wieder.
+Ältere Versionen konnten ein Spiel ausgeblendet lassen, obwohl sein Laufwerk steckt. Cartridge findet solche Spiele einmal und zeigt **VERSTECKTE SPIELE**: die anzuzeigenden ankreuzen → **MARKIERTE ZEIGEN**, oder **Versteckt lassen** für Spiele, die du selbst ausgeblendet hast. Die Antwort wird gemerkt, es fragt nicht wieder.
 
 </details>
 
