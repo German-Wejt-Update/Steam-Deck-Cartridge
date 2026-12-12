@@ -3,11 +3,12 @@
 // с геймпада. Перекрашиваем их CSS ТОЛЬКО внутри корня .cartridge-root: каждое правило начинается с него,
 // глобальные стили Steam не меняются. @font-face — свои имена семейств (Cartridge*), со Steam не пересекаются.
 import { DialogButton, Focusable, gamepadDialogClasses as gd, Navigation, quickAccessControlsClasses as qa } from "@decky/ui";
-import { ReactNode, RefObject, useEffect, useRef } from "react";
+import { ReactNode, RefObject, useEffect, useRef, useState } from "react";
 import { mounted, unmounted } from "./answer";
 import { sideMenuOpen } from "./steam";
 import { FONT_FACES } from "./fonts.gen";
 import { C, css, MONO, PIXEL, QUIET_FOCUS, ROOT } from "./style";
+import { holdTop, scrollerOf } from "./panel";
 import { t } from "./i18n";
 
 export { C };
@@ -67,10 +68,24 @@ export function TitleView(props: { className?: string; version: string }) {
 }
 
 // 0.3.17: строка аккаунта — «тихая» точка фокуса (QUIET_FOCUS): фокус есть, рамки нет, A ничего не делает.
+// 0.3.24 (вариант 1, решение пользователя 08.12.2026): вход в плагин из пролистанного списка Decky — фокуса в панели
+// нет, прокрутка осталась от списка. autoFocus — фокус при входе встаёт на эту строку (свойство узла навигации Steam,
+// как «Все / ничего» в Prompt); фокус на ней (вход, крестовина вверх) → после анимации Steam панель в самый верх
+// (panel.ts). Только эта точка.
+const STATUS_AUTO = { autoFocus: true } as any;
+const statusToTop = (e: any) => {
+  const el = (e?.currentTarget ?? e?.target) as HTMLElement | null;
+  const doc = el?.ownerDocument, win = doc?.defaultView;
+  if (!el || !doc || !win) return;
+  const sc = scrollerOf(el as any, (n: any) => win.getComputedStyle(n).overflowY) as unknown as HTMLElement | null;
+  holdTop(sc as any, () => doc.activeElement === el || el.contains(doc.activeElement),
+          { set: (f, ms) => win.setTimeout(f, ms), clear: (id) => win.clearTimeout(id as number), now: () => win.performance.now() },
+          (f) => { sc?.addEventListener("scroll", f); return () => sc?.removeEventListener("scroll", f); });
+};
 export function Status(props: { ok: boolean; children: ReactNode }) {
   const col = props.ok ? C.ok : C.accent;
   return (
-    <Focusable {...(QUIET_FOCUS as any)} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.dim, margin: "4px 0 10px" }}>
+    <Focusable {...(QUIET_FOCUS as any)} {...STATUS_AUTO} onGamepadFocus={statusToTop} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.dim, margin: "4px 0 10px" }}>
       <span aria-hidden="true" style={{ width: 10, height: 10, flex: "none", background: col, boxShadow: `0 0 6px ${col}` }} />
       <span>{props.children}</span>
     </Focusable>
@@ -149,20 +164,47 @@ export function Console(props: { items: LogItem[]; tail?: string }) {
 // в фокусе через корень окна; мы только слушаем — назад Steam уходит как раньше). Для окон, открытых САМИ (answer.ts).
 // 0.3.21: auto — окно открыто планом само (answer.ts): его рамка — «правда ли окно на экране»; note — строка
 // итога («Добавлено…», «Наблюдение…») над закреплёнными кнопками: видна без прокрутки.
+// 0.3.24: onStep — на странице открыт внутренний шаг (подтверждение, QR…): «Назад» закрывает его и возвращает true.
 type ScreenProps = { title: string; kicker?: string; side?: ReactNode; children: ReactNode; footer?: ReactNode;
-                     onClose?: () => void; auto?: boolean; note?: ReactNode };
-function useCancel(onClose?: () => void) {
+                     onClose?: () => void; auto?: boolean; note?: ReactNode; onStep?: () => boolean;
+                     rowNav?: boolean };
+// 0.3.24 rowNav (решение владельца 09.12.2026, только «Менеджер игр»): проба — Steam видит страницу одним столбиком,
+// «влево» / «вправо» между колонкой и списком ему некуда. С rowNav рамка страницы — ряд Steam (flow-children
+// "row"): колонка | правая часть (столбик: список и кнопки). Влево / вправо Steam делает сам, без обработчиков.
+// Без rowNav — как было (обычные div), другие страницы не меняются.
+const ROW_NAV = { "flow-children": "row" } as any;
+const COL_NAV = { "flow-children": "column" } as any;
+// 0.3.24 (решение пользователя 08.12.2026): «Назад» (B и ◀) — ровно на один шаг, туда, откуда пришёл.
+//   внутренний шаг страницы открыт (onStep) → закрыть его, со страницы не уходить;
+//   страница открыта из панели → назад и снова панель Cartridge (вкладка Decky меню быстрого доступа);
+//   страница открыта планом сама (не из панели) → только назад, как раньше.
+// Причина старого поведения: go() перед открытием страницы закрывает боковое меню, а «Назад» лишь возвращает
+// предыдущий маршрут игрового режима — меню быстрого доступа оставалось закрытым. Фокус в панели — как раньше.
+const DECKY_TAB = 999;                              // QuickAccessTab.Decky (@decky/ui)
+export const origin = { panel: false };             // go(): страница открыта кнопкой панели
+export const toPanel = () => { try { Navigation.OpenQuickAccessMenu(DECKY_TAB as any); } catch { /* нет API */ } };
+function useCancel(onClose?: () => void, onStep?: () => boolean, fromPanel = false) {
   const ref = useRef<HTMLDivElement>(null);
+  const step = useRef(onStep);
+  step.current = onStep;
   useEffect(() => {
     const el = ref.current;
-    if (!el || !onClose) return;
-    const f = () => onClose();
+    if (!el) return;
+    const f = (e: Event) => {
+      if (step.current?.()) { e.stopPropagation(); e.preventDefault(); return; }   // шаг внутри страницы
+      onClose?.();
+      if (fromPanel) window.setTimeout(toPanel, 0);   // назад уходит сам Steam, затем — панель
+    };
     el.addEventListener("vgp_oncancel", f);
     return () => el.removeEventListener("vgp_oncancel", f);
-  }, [onClose]);
+  }, [onClose, fromPanel]);
   return ref;
 }
-const back = (onClose?: () => void) => () => { onClose?.(); Navigation.NavigateBack(); };
+const back = (onClose?: () => void, onStep?: () => boolean, fromPanel = false) => () => {
+  if (onStep?.()) return;
+  onClose?.(); Navigation.NavigateBack();
+  if (fromPanel) toPanel();
+};
 
 // 0.3.20: окно, открытое планом само, — на экране / ушло с экрана (answer.ts: без ответа откроется снова).
 // 0.3.21: + элемент окна — по нему answer.showing() проверяет, что окно правда на экране.
@@ -179,16 +221,17 @@ function useAutoWindow(on: boolean | undefined, box: RefObject<HTMLDivElement>) 
 const EDGE = { ...QUIET_FOCUS, style: { height: 2, flex: "none" } } as any;
 
 export function Screen(props: ScreenProps) {
-  const ref = useCancel(props.onClose);
+  const [fromPanel] = useState(() => origin.panel);   // запомнить при открытии: следующая страница его сменит
+  const ref = useCancel(props.onClose, props.onStep, fromPanel);
   const box = useRef<HTMLDivElement>(null);
   useAutoWindow(props.auto, box);
-  if (props.footer) return <FixedScreen {...props} cancelRef={ref} boxRef={box} />;
+  if (props.footer) return <FixedScreen {...props} cancelRef={ref} boxRef={box} fromPanel={fromPanel} />;
   return (
     <Root screen>
       <div ref={ref} style={{ display: "contents" }}>
       <Focusable style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
         <DialogButton style={{ width: 44, minWidth: 44, padding: 0 }} aria-label={t("btn.back")}
-                      onClick={back(props.onClose)}>◀</DialogButton>
+                      onClick={back(props.onClose, props.onStep, fromPanel)}>◀</DialogButton>
         <CartIcon size={24} />
         <span className="cart-pixel" style={{ fontSize: 12, color: C.accent }}>CARTRIDGE</span>
       </Focusable>
@@ -214,17 +257,19 @@ export function Screen(props: ScreenProps) {
 
 // 0.3.18 (эскиз «внешний накопитель»): тот же экран, но кнопки (footer) закреплены внизу над строкой подсказок
 // Steam и видны всегда; заголовок и список прокручиваются над ними.
-function FixedScreen(props: ScreenProps & { cancelRef: RefObject<HTMLDivElement>; boxRef: RefObject<HTMLDivElement> }) {
+function FixedScreen(props: ScreenProps & { cancelRef: RefObject<HTMLDivElement>; boxRef: RefObject<HTMLDivElement>; fromPanel: boolean }) {
+  const Box: any = props.rowNav ? Focusable : "div";
+  const Col: any = props.rowNav ? Focusable : "div";
   return (
     <Root screen fixed>
       <div ref={props.cancelRef} style={{ display: "contents" }}>
       <Focusable style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flex: "none" }}>
         <DialogButton style={{ width: 44, minWidth: 44, padding: 0 }} aria-label={t("btn.back")}
-                      onClick={back(props.onClose)}>◀</DialogButton>
+                      onClick={back(props.onClose, props.onStep, props.fromPanel)}>◀</DialogButton>
         <CartIcon size={24} />
         <span className="cart-pixel" style={{ fontSize: 12, color: C.accent }}>CARTRIDGE</span>
       </Focusable>
-      <div ref={props.boxRef} style={{ maxWidth: 1000, width: "100%", margin: "0 auto", background: C.bg, border: `4px solid ${C.accent}`,
+      <Box ref={props.boxRef} {...(props.rowNav ? ROW_NAV : {})} style={{ maxWidth: 1000, width: "100%", margin: "0 auto", background: C.bg, border: `4px solid ${C.accent}`,
                     boxShadow: "8px 8px 0 #000000", display: "flex", flex: 1, minHeight: 0, boxSizing: "border-box" }}>
         {props.side && (
           <div style={{ width: 300, flex: "none", background: C.panel, borderRight: `4px solid ${C.line}`,
@@ -233,21 +278,21 @@ function FixedScreen(props: ScreenProps & { cancelRef: RefObject<HTMLDivElement>
             {props.side}
           </div>
         )}
-        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <Col {...(props.rowNav ? COL_NAV : {})} style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
           <div className="cart-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "28px 32px 12px",
                                                 display: "flex", flexDirection: "column", gap: 6 }}>
-            <Focusable {...EDGE} />
+            {!props.rowNav && <Focusable {...EDGE} />}
             {props.kicker && <div style={{ color: C.accent, fontWeight: 700, fontSize: 14, letterSpacing: 1 }}>{props.kicker}</div>}
             {props.title && <div style={{ color: C.white, fontWeight: 700, fontSize: 24, lineHeight: "32px", marginBottom: 6 }}>{props.title}</div>}
             {props.children}
-            <Focusable {...EDGE} />
+            {!props.rowNav && <Focusable {...EDGE} />}   {/* §11: в «Менеджере» (rowNav) невидимых точек нет */}
           </div>
           <div style={{ flex: "none", padding: "14px 32px 18px", borderTop: `4px solid ${C.line}`, background: C.bg }}>
             {props.note && <div className="cart-note-footer" style={{ color: C.dim, fontSize: 13, lineHeight: "18px", marginBottom: 10 }}>{props.note}</div>}
             {props.footer}
           </div>
-        </div>
-      </div>
+        </Col>
+      </Box>
       </div>
     </Root>
   );
@@ -330,11 +375,11 @@ export function Primary(props: { children: ReactNode }) {
 }
 
 // Пока плагин пишет на карту (только «Сделать картридж»): крупно, красным, без кнопки «Безопасно извлечь».
-export function WriteBusy(props: { drive?: boolean }) {   // 0.3.21: флешка — «drive»
+export function WriteBusy(props: { drive?: boolean; moving?: boolean }) {   // 0.3.21: флешка — «drive»; 0.3.24: перенос
   return (
     <div style={{ background: "#5a1010", color: "#ffd9d9", fontWeight: 700, padding: "8px 10px", margin: "6px 0",
                   borderLeft: "4px solid #ff4d4d", boxShadow: `4px 4px 0 ${C.deep}`, marginRight: 4 }}>
-      {t(props.drive ? "write.busy_drive" : "write.busy")}
+      {props.moving ? t("move.busy") : t(props.drive ? "write.busy_drive" : "write.busy")}
     </div>
   );
 }

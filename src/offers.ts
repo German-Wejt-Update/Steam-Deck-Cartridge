@@ -19,6 +19,7 @@ export type Action = { kind: "open" | "toast" | "auto" | "emu_open" | "emu_toast
 export interface OfferMemory {
   opened: Set<string>; toasted: Set<string>; auto: Set<string>; emuOpened: Set<string>; emuToasted: Set<string>;
   drives: Set<string>;
+  repair?: Set<string>; repairToasted?: Set<string>;     // 0.3.24 окно «Скрытые игры»
 }
 // 0.3.18: внешний накопитель без согласия (CORE_LOGIC §4). Окно-предупреждение — ВСЕГДА при вставке, при любых
 // настройках («Наблюдение», семейный режим, «Спрашивать о чужих») — один раз на вставку (ключ = UUID + номер
@@ -27,7 +28,8 @@ export interface Drive { uuid: string; label: string; mount_id: string }
 export const driveKey = (d: Drive) => d.uuid + "\n#" + d.mount_id;
 
 export const newMemory = (): OfferMemory => ({ opened: new Set(), toasted: new Set(), auto: new Set(),
-                                               emuOpened: new Set(), emuToasted: new Set(), drives: new Set() });
+                                               emuOpened: new Set(), emuToasted: new Set(), drives: new Set(),
+                                               repair: new Set(), repairToasted: new Set() });
 // 0.3.8: номер вставки накопителя в ключах окон (пусто — бэкенд старый / тесты эталона).
 const insertion = (o: Offer) => (o.mount_id ? "\n#" + o.mount_id : "");
 // 0.3.3: ключ окна «Нет эмулятора» = карта + платформы и число игр (бэкенд сам помнит ОК/Пропустить по играм).
@@ -86,6 +88,20 @@ export function plan(offers: Offer[] | undefined, inGame: boolean, observe: bool
     }
   }
   return out;
+}
+
+// 0.3.24 окно «Скрытые игры» (key — пусто, если спрашивать нечего): ПОСЛЕ всех окон плана, по тем же правилам —
+// одно окно за раз (busy: меню открыто / окно на экране / план уже открывает окно), в игре только уведомление,
+// один раз на вставку («Назад» — до следующей вставки). «Наблюдение» — не спрашиваем (в Steam ничего не меняем).
+export type RepairAction = { kind: "repair_open" | "repair_toast"; key: string } | null;
+export function planRepair(key: string, inGame: boolean, observe: boolean, mem: OfferMemory, busy: boolean,
+                           before: Action[]): RepairAction {
+  if (!key || observe) return null;
+  mem.repair ??= new Set(); mem.repairToasted ??= new Set();
+  if (mem.repair.has(key)) return null;
+  if (inGame) return mem.repairToasted.has(key) ? null : { kind: "repair_toast", key };
+  if (busy || before.some((a) => a.kind === "open" || a.kind === "emu_open" || a.kind === "drive_open")) return null;
+  return { kind: "repair_open", key };
 }
 
 // 0.3.3: раздел «Эмуляторы» — сверху «не найден» и «указан вручную», найденные сами — в «ещё ▾» (решение пользователя).

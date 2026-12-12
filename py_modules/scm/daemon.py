@@ -37,6 +37,15 @@ def desired_visibility(report: dict) -> dict:
     0.3.6: одна игра на ДВУХ вставленных накопителях (тот же ключ игры, folders.game_key) — видна одна: с накопителя,
                вставленного раньше (since), при равенстве — по UUID. Остальные копии скрыты; вынули главный —
                сразу видна копия с другого."""
+    eligible, hide = eligible_hide(report)
+    hide |= set(report.get("orphans", []))          # этап 3 (б): ярлык на известный накопитель без игры — скрыт
+    hide -= eligible                                # один AppID на двух путях: присутствует хоть где-то → не скрывать
+    show = eligible & set(report.get("plugin_hidden", []))
+    return {"show": sorted(show), "hide": sorted(hide)}
+
+
+def eligible_hide(report: dict):
+    """(eligible, hide) по играм сверки — общая часть desired_visibility и окна «Скрытые игры» (0.3.24)."""
     eligible, hide = set(), set()
     best = {}                                        # ключ игры → (since, uuid) главного накопителя
     for g in report["games"]:
@@ -53,10 +62,35 @@ def desired_visibility(report: dict) -> dict:
             ok = False                               # та же игра видна с другого накопителя
         for aid in ids:
             (eligible if ok else hide).add(aid)
-    hide |= set(report.get("orphans", []))          # этап 3 (б): ярлык на известный накопитель без игры — скрыт
-    hide -= eligible                                # один AppID на двух путях: присутствует хоть где-то → не скрывать
-    show = eligible & set(report.get("plugin_hidden", []))
-    return {"show": sorted(show), "hide": sorted(hide)}
+    return eligible, hide
+
+
+# 0.3.24, причина Б — разовая починка (решение владельца 11.12.2026, вариант (б)): плитки игр со вставленного
+# накопителя, которые плагин показал бы, но их нет в записи «скрыто плагином» (застряли из-за старой ошибки — или
+# скрыты пользователем руками) и нет в «Оставить скрытыми» этого аккаунта. Скрыта ли плитка в Steam, знает только
+# фронтенд (BIsHidden) — он и решает, есть ли что спрашивать. Сами такие плитки плагин НЕ показывает никогда — только
+# по «Показать отмеченные» в окне. → [{uuid, label, mount_id, games: [{appid, name, kind: emu|pc|foreign}]}].
+def repair_groups(report: dict, kept=()) -> list:
+    eligible, _hide = eligible_hide(report)
+    skip = set(report.get("plugin_hidden", [])) | {int(x) for x in kept}
+    made = set(report.get("created_current", []))
+    cards = {c["uuid"]: c for c in report.get("cards", [])}
+    out, seen = {}, set()
+    for g in report.get("games", []):
+        if not (g.get("present") and g.get("card_mounted")) or g["uuid"] not in cards:
+            continue
+        for aid in g.get("appids_current") or []:
+            if aid not in eligible or aid in skip or aid in seen:
+                continue
+            seen.add(aid)
+            kind = "foreign" if aid not in made else ("pc" if str(g["rel"]).startswith("Proton/PC/Games/") else "emu")
+            c = cards[g["uuid"]]
+            grp = out.setdefault(g["uuid"], {"uuid": g["uuid"], "label": c.get("label", ""),
+                                             "mount_id": c.get("mount_id", ""), "games": []})
+            grp["games"].append({"appid": aid, "name": g.get("name") or os.path.basename(g["rel"]), "kind": kind})
+    for grp in out.values():
+        grp["games"].sort(key=lambda x: (x["name"].lower(), x["appid"]))
+    return [out[u] for u in sorted(out, key=lambda u: (cards[u].get("label", ""), u))]
 
 
 def reconcile_state(env, reasons, prev=None) -> dict:

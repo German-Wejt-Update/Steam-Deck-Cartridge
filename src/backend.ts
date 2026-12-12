@@ -7,6 +7,7 @@ export interface Card {
   bus?: string;                       // 0.3.6: "usb" — USB-накопитель / док
   new_count?: number;                 // 0.3.8: новых игр к добавлению (кнопка «Новые игры: N → Добавить»)
   approved?: boolean;                 // 0.3.18: false — внешний накопитель без согласия (не картридж)
+  pc_unclear?: string[];              // 0.3.24: ПК-игры с двумя .exe и больше в корне папки — «непонятно, что запускать»
 }
 export interface Settings {
   language: string; family: boolean; ask_foreign: boolean; art_card: boolean; sgdb: boolean; migrated: boolean;
@@ -92,6 +93,24 @@ export const migrateSkip = callable<[], null | Err>("migrate_skip");
 
 // Выбранная карта для экранов Make / Prompt (маршруты Decky без параметров).
 export const selected = { uuid: "" };
+export const repairKeep = callable<[number[]], number | Err>("repair_keep");   // 0.3.24 окно «Скрытые игры»
+export const repairShown = callable<[number], boolean>("repair_shown");
+
+// 0.3.24 «Менеджер игр» (CORE_LOGIC §7): файлы игр — только по команде пользователя в этом окне.
+export interface ManagerGame { rel: string; name: string; system: string; size?: number; files?: number; unclear?: string; exists_on?: string[] }
+export interface ManagerList {
+  uuid: string; label: string; external: boolean; games: ManagerGame[]; observe: boolean; busy: boolean; cleaned: number; used: number;
+  targets: { uuid: string; label: string; free: number; external: boolean }[];
+}
+export interface MoveStatus { state: string; id?: string; done?: number; total?: number; error?: string; rels?: string[]; moved?: number; mode?: "move" | "copy" }
+export const isMoving = callable<[], boolean>("is_moving");
+export const managerList = callable<[string], ManagerList | Err>("manager_list");
+export const managerMove = callable<[string, string[], string, number], { ok: boolean; total: number } | Err>("manager_move");
+export const managerCopy = callable<[string, string[], string, number], { ok: boolean; total: number } | Err>("manager_copy");   // 0.3.24
+export const managerStatus = callable<[], MoveStatus>("manager_status");
+export const managerCancel = callable<[], { ok: boolean }>("manager_cancel");
+export const managerPlanDelete = callable<[string, string[], number], { token: string; files: number; size: number } | Err>("manager_plan_delete");
+export const managerDelete = callable<[string, number], { ok: boolean; games: number; files: number } | Err>("manager_delete");
 
 // 0.3.3: ручной выбор эмулятора (окно при переносе + раздел «Эмуляторы»; общий код — scm/emupick.py)
 import type { EmuPlatform, EmuRow } from "./offers";

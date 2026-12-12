@@ -1,5 +1,5 @@
 // CSS панели Cartridge. Чистый модуль (без @decky/ui), чтобы тест мог проверить: каждое правило — внутри
-// .cartridge-root, кроме @keyframes cart-*. @font-face (свои имена Cartridge*) добавляет ui.tsx из fonts.gen.ts.
+// .cartridge-root, кроме @keyframes cart-* и @property --cart-* (0.3.24, «дышащая» рамка). @font-face (свои имена Cartridge*) добавляет ui.tsx из fonts.gen.ts.
 
 type Classes = Record<string, string | undefined>;
 
@@ -26,10 +26,24 @@ export const QUIET_FOCUS: Readonly<{ focusable: true; noFocusRing: true }> = Obj
 const sel = (cls: string | undefined, rest = "") => (cls ? `.${ROOT} .${cls}${rest}` : "");
 const rule = (s: string, body: string) => (s ? `${s}{${body}}` : "");
 
+// 0.3.24 (решение пользователя 08.12.2026): «дышащая» рамка фокуса. Рамка та же (цвет, толщина, свечение, форма) —
+// меняется только её размер: плавно наружу на BREATHE_PX и обратно, цикл BREATHE_S, по кругу. Одна переменная
+// --cart-breathe двигает рамку (outline-offset) и свечение вместе с ней. Свойства с !important анимация не меняет,
+// поэтому анимируется переменная (@property — чтобы шло плавно), а правила рамки берут её через var(…, 0px):
+// без поддержки @property рамка просто стоит на месте, как в 0.3.23. «Тихие» точки фокуса рамки не имеют — их не касается.
+export const BREATHE_PX = 4;
+export const BREATHE_S = 1.7;
+const B = "var(--cart-breathe, 0px)";
+const BREATHE = `@property --cart-breathe{syntax:'<length>';inherits:false;initial-value:0px}`
+  + `@keyframes cart-breathe{0%,100%{--cart-breathe:0px}50%{--cart-breathe:${BREATHE_PX}px}}`;
+
 export function css(gd: Classes, qa: Classes): string {
   const R = `.${ROOT}`;
-  const focus = `outline:3px solid ${C.accent} !important;outline-offset:-3px;box-shadow:0 0 0 2px ${C.deep},0 0 10px ${C.accent}99 !important;`;
+  const focus = `outline:3px solid ${C.accent} !important;outline-offset:calc(-3px + ${B});`
+    + `box-shadow:0 0 0 calc(2px + ${B}) ${C.deep},0 0 10px ${B} ${C.accent}99 !important;`
+    + `animation:cart-breathe ${BREATHE_S}s ease-in-out infinite;`;
   return [
+    BREATHE,
     `${R}{background-color:${C.bg};background-image:${SCAN};color:${C.text};font-family:${MONO};font-size:14px;`
       + `padding:12px 10px;box-sizing:border-box;min-height:100%;max-width:100%;overflow-x:hidden}`,
     // 0.2.1: рамки и отступы — внутри ширины (border-box везде); width:100% не используем нигде.
@@ -56,17 +70,23 @@ export function css(gd: Classes, qa: Classes): string {
     rule(sel(gd.FieldDescription), `color:${C.dim} !important;font-size:12px !important`),
     rule(sel(gd.Field, ".gpfocus"), `background:${C.panel} !important;${focus}`),
     rule(sel(gd.Field, ".gpfocuswithin"), `background:${C.panel} !important`),
+    // §11 (владелец 12.12.2026): неактивная строка «Менеджера» — та же «дышащая» рамка, что у обычной строки
+    `${R} .cart-mgr-off.gpfocus{background:${C.panel} !important;${focus}}`,
     // кнопки (ButtonItem, DialogButton, кнопка DropdownItem)
     `${R} .DialogButton{background:transparent !important;color:${C.text} !important;border:3px solid ${C.line} !important;`
       + `border-radius:0 !important;font-weight:700 !important;letter-spacing:.5px;min-height:40px;box-shadow:none !important}`,
-    `${R} .DialogButton.gpfocus,${R} .DialogButton:hover{border-color:${C.accent} !important;color:${C.accent} !important;`
+    // 0.3.24: рамка кнопки (border 3px) в покое целиком под обводкой (outline 3px, отступ −3px) — на экране её нет.
+    // Была янтарной → при «дыхании» обводка уходила наружу, и border оставался второй, неподвижной рамкой. Теперь
+    // прозрачный: в покое вид тот же (его закрывает обводка), при «дыхании» рамка одна.
+    `${R} .DialogButton.gpfocus,${R} .DialogButton:hover{border-color:transparent !important;color:${C.accent} !important;`
       + `background:${C.panel} !important;${focus}}`,
     `${R} .DialogButton:disabled,${R} .DialogButton.Disabled{opacity:.45 !important}`,
     `${R} .cart-primary{margin-right:4px}`,
     `${R} .cart-primary .DialogButton{background:${C.accent} !important;color:${C.bg} !important;border-color:${C.accent} !important;`
       + `box-shadow:4px 4px 0 ${C.deep} !important}`,
     `${R} .cart-primary .DialogButton.gpfocus,${R} .cart-primary .DialogButton:hover{background:${C.accentHi} !important;`
-      + `color:${C.bg} !important;outline:3px solid ${C.white} !important;outline-offset:2px}`,
+      + `color:${C.bg} !important;outline:3px solid ${C.white} !important;outline-offset:calc(2px + ${B});`
+      + `animation:cart-breathe ${BREATHE_S}s ease-in-out infinite}`,
     // переключатели: квадратные, включено — янтарь
     rule(sel(gd.ToggleRail), `background:${C.deep} !important;border:2px solid ${C.line};border-radius:0 !important`),
     rule(sel(gd.ToggleSwitch), `background:${C.dim} !important;border-radius:0 !important;box-shadow:none !important`),

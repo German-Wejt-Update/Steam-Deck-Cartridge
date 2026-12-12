@@ -459,6 +459,7 @@ def primary_check(env: Env = None, save: bool = True) -> dict:
         db_mod.save(env.db_path, db)
     return {"current_account": current, "accounts": accounts, "cards": cards, "games": games,
             "plugin_hidden": sorted(db_mod.plugin_hidden(db, current)) if current else [],
+            "created_current": sorted(db_mod.created(db, current)) if current else [],   # 0.3.24: окно «Скрытые игры»
             "unresolved_shortcuts": unresolved, "skipped_same_path": skipped_same_path, "errors": errors,
             "removed_now": removed_now, "path_fixes": fixes, "linked_same_game": linked, "merge": merge,
             "orphans": orphans, "purged": purged}

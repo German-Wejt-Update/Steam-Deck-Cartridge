@@ -7,12 +7,12 @@
 
 export interface GameToAdd {
   name: string; rom: string;
-  shortcut: { name: string; exe: string; start_dir: string; launch_options: string } | null;
+  shortcut: { name: string; exe: string; start_dir: string; launch_options: string; compat_tool?: string } | null;
   existing_appid?: number | null; removed?: boolean;
 }
 
 export interface LibraryDeps {
-  addShortcut: (name: string, exe: string, startDir: string, launchOptions: string) => Promise<number | null>;
+  addShortcut: (name: string, exe: string, startDir: string, launchOptions: string, compatTool?: string) => Promise<number | null>;
   register: (uuid: string, rel: string, appid: number, account: string | null, name: string, token?: string | null) => Promise<unknown>;
   forgetRemoved: (uuid: string, rel: string) => Promise<unknown>;
   account: () => string | null;
@@ -61,7 +61,7 @@ export async function ensureShortcut(uuid: string, g: GameToAdd, deps: LibraryDe
     const s = g.shortcut;
     let appid: number | null = null;
     try {
-      appid = await deps.addShortcut(s.name, s.exe, s.start_dir, s.launch_options);
+      appid = await deps.addShortcut(s.name, s.exe, s.start_dir, s.launch_options, s.compat_tool);   // 0.3.24: ПК — Proton
     } catch {
       appid = null;
     }
@@ -213,20 +213,28 @@ export async function autoAddBatch(uuid: string, games: (GameToAdd & { art?: Rec
     }
     for (const t of todo) {                                        // 2) ярлыки — подряд, без бэкенда между ними
       const s = t.g.shortcut!;
-      try { t.appid = await deps.addShortcut(s.name, s.exe, s.start_dir, s.launch_options); } catch { t.appid = null; }
+      try { t.appid = await deps.addShortcut(s.name, s.exe, s.start_dir, s.launch_options, s.compat_tool); } catch { t.appid = null; }
     }
     const ids = todo.filter((t) => t.appid != null).map((t) => t.appid as number);
     let hidden: number[] = [];
+    let asked: number[] = [];
+    const gone: number[] = [];
     if (ids.length) {                                              // 3) ОДИН вызов скрытия на все новые ярлыки
-      try { hidden = await deps.hide(ids); } catch { hidden = []; }
-      if (hidden.length) await deps.record(hidden, []);
+      // 0.3.24, причина Б: запись «скрыто плагином» отправляется ДО просьбы к Steam (без ожидания — между AddShortcut
+      // и скрытием по-прежнему нет пауз). Раньше писали только подтверждённое BIsHidden сразу после вызова — Steam
+      // скрывал позже, запись терялась, плитка оставалась скрытой навсегда. Вызов скрытия упал — запись снимается.
+      const pre = deps.record(ids, []).catch(() => undefined);
+      let threw = false;
+      try { hidden = await deps.hide(ids); } catch { hidden = []; threw = true; }
+      await pre;
+      if (threw) { try { await deps.record([], ids); } catch { /* сверка повторит */ } } else asked = ids;
     }
     for (const id of ids) { try { await deps.created?.(id); } catch { /* только отметка */ } }   // после скрытия
     for (const t of todo) {                                        // 4) AppID в базу
       if (t.appid == null) { await deps.release(t.token); res.failed++; continue; }
       const r = await deps.register(uuid, t.g.rom, t.appid, acc, t.g.name, t.token);
       const re = errOf(r);
-      if (re === "duplicate") { await deps.removeShortcut(t.appid); res.failed++; continue; }
+      if (re === "duplicate") { await deps.removeShortcut(t.appid); gone.push(t.appid); res.failed++; continue; }
       if (re) { res.failed++; continue; }
       res.created++;
       made.push({ appid: t.appid, g: t.g });
@@ -235,11 +243,15 @@ export async function autoAddBatch(uuid: string, games: (GameToAdd & { art?: Rec
     res.msAdd = t1 - t0;
     await runLimited(made, deps.artParallel ?? 3, async (m) => { const n = await deps.art(m.appid, m.g); res.art += n; });  // 5)
     res.msArt = now() - t1;
-    const toShow = hidden.filter((a) => made.some((m) => m.appid === a));
-    if (toShow.length) {                                           // 6) показ — один пакетный вызов
+    // 6) показ — один пакетный вызов. 0.3.24, причина Б: показываем все новые плитки, которые просили скрыть (а не
+    // только подтверждённые); запись снимается только с реально показанных. Остальные остаются в записи — их покажет
+    // обычная сверка (а ложную запись видимой плитки она снимет сама, applyDesiredRecorded).
+    const toShow = (asked.length ? asked : hidden).filter((a) => made.some((m) => m.appid === a));
+    if (toShow.length) {
       res.shown = await deps.show(toShow);
       if (res.shown.length) await deps.record([], res.shown);
     }
+    if (gone.length) await deps.record([], gone);                  // плитку убрали (дубль) — записи не место
   } finally {
     for (const k of keys) inFlight.delete(k);
   }

@@ -21,7 +21,34 @@ MAX_ART = 8 * 1024 * 1024
 ART_KINDS = {"grid_p": "p", "grid": "", "hero": "_hero", "logo": "_logo", "icon": "_icon"}   # как в userdata/grid
 from . import emulators as emu_mod                     # noqa: E402  (белый список систем и эмуляторов — в одном месте)
 
-SYSTEMS = set(emu_mod.SYSTEMS) | {"other"}
+SYSTEMS = set(emu_mod.SYSTEMS) | {"other", "pc"}       # 0.3.24 (В, §5): ПК-игры тоже в картридже
+# 0.3.24 (В, §5, §7): ПК-игры в картридже — название и .exe; обложки — не в .cartridge/art, а в папку обложек игры,
+# только недостающие файлы видов (существующие не заменяются никогда). Пути — как в folders (без циклического импорта).
+PC_GAMES = "Proton/PC/Games"
+PC_COVERS = "Proton/PC/Covers"
+PC_KINDS = ("grid_p", "grid", "hero", "logo")
+
+
+def pc_folder_of(rel):
+    parts = (rel or "").split("/")
+    return parts[3] if (rel or "").startswith(PC_GAMES + "/") and len(parts) >= 5 and parts[3] else None
+
+
+def pc_cover_kinds(mount, folder):
+    """Виды обложек, файл которых уже есть в Proton/PC/Covers/<папка>/ (любое расширение — «есть»)."""
+    d = os.path.join(mount, PC_COVERS, folder)
+    try:
+        names = os.listdir(d) if os.path.isdir(d) and not os.path.islink(d) else []
+    except OSError:
+        names = []
+    return {os.path.splitext(n)[0] for n in names if os.path.splitext(n)[0] in PC_KINDS}
+
+
+def _pc_cover_dst(dst):
+    """Proton/PC/Covers/<папка>/<вид>.<png|jpg> — единственный вид пути обложки ПК вне .cartridge."""
+    parts = dst.split("/")
+    return dst.startswith(PC_COVERS + "/") and len(parts) == 5 and bool(parts[3]) \
+        and os.path.splitext(parts[4])[0] in PC_KINDS and os.path.splitext(parts[4])[1] in (".png", ".jpg")
 _ALIASES = dict(emu_mod.ROM_DIRS, vita="psvita")
 _SIG = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}
 
@@ -37,6 +64,8 @@ def image_type(data: bytes):
 
 def system_of(rel: str) -> str:
     """Emulation/roms/<система>/… → система (абстрактно). Иначе 'other'."""
+    if pc_folder_of(rel) and rel.lower().endswith(".exe"):
+        return "pc"                                      # 0.3.24 (В)
     parts = [p.lower() for p in rel.split("/")]
     if "roms" in parts and parts.index("roms") + 1 < len(parts) - 1:
         s = parts[parts.index("roms") + 1]
@@ -88,7 +117,9 @@ def card_games(db, uuid, account, mount, shortcuts=None):
         if a and not a.get("removed") and _inside(mount, full) and os.path.isfile(full):
             system, emulator, unsupported = system_of(rel), None, ""
             sc = (shortcuts or {}).get(a["appid"])
-            if sc:
+            if system == "pc":
+                pass                                     # 0.3.24 (В): ПК-игра — Proton, эмулятор не нужен
+            elif sc:
                 emulator = emu_mod.identify(sc, system)
                 if emulator:
                     system = emu_mod.system_for(emulator, system)
@@ -111,7 +142,17 @@ def build(db, uuid, account, mount, steam_root, deck_id, rels=None, with_art=Tru
         entry = {"name": g["name"][:MAX_NAME], "system": g["system"], "rom": g["rel"], "art": {}}
         if g["emulator"]:
             entry["emulator"] = g["emulator"]
-        if with_art:
+        if with_art and g["system"] == "pc":           # 0.3.24 (В, §7): обложки ПК — только недостающие файлы
+            folder = pc_folder_of(g["rel"])
+            have = pc_cover_kinds(mount, folder)
+            for kind, src in find_art(steam_root, account, g["appid"]).items():
+                if kind in have or kind not in PC_KINDS:
+                    continue
+                with open(src, "rb") as f:
+                    ext = image_type(f.read(16))
+                if ext:
+                    files["%s/%s/%s.%s" % (PC_COVERS, folder, kind, ext)] = src
+        elif with_art:
             key = hashlib.sha1(g["rel"].encode()).hexdigest()[:16]
             for kind, src in find_art(steam_root, account, g["appid"]).items():
                 with open(src, "rb") as f:
@@ -170,9 +211,15 @@ def write(mount, manifest, files):
     → число реально записанных файлов."""
     base = os.path.join(mount, DIR)
     blobs = []
+    pc_dirs = set()
     for dst, src in files.items():                                   # проверка и чтение ДО первой записи на карту
-        if not dst.startswith(ART + "/") or not safe_rel(dst):
+        if not safe_rel(dst) or not (dst.startswith(ART + "/") or _pc_cover_dst(dst)):
             raise ValueError("bad art path")
+        if _pc_cover_dst(dst):                                        # 0.3.24 (§7): файл вида уже есть — не трогаем
+            folder = dst.split("/")[3]
+            if os.path.splitext(dst.split("/")[4])[0] in pc_cover_kinds(mount, folder):
+                continue
+            pc_dirs.add(os.path.dirname(dst))
         if isinstance(src, bytes):                                   # уже в памяти (SteamGridDB, шаг 8)
             data = src[:MAX_ART + 1]
         else:
@@ -189,6 +236,18 @@ def write(mount, manifest, files):
             os.makedirs(d, exist_ok=True)
             _fsync_dir(os.path.dirname(d))
         if not _inside(mount, d):
+            raise ValueError("outside card")
+    for rd in sorted(pc_dirs):                                        # Proton/PC/Covers/<папка> — без ссылок, внутри
+        p = mount
+        for part in rd.split("/"):
+            p = os.path.join(p, part)
+            if os.path.islink(p):
+                raise ValueError("covers path must not be a symlink")
+        full = os.path.join(mount, rd)
+        if not os.path.isdir(full):
+            os.makedirs(full, exist_ok=True)
+            _fsync_dir(os.path.dirname(full))
+        if not _inside(mount, full):
             raise ValueError("outside card")
     n = sum(_atomic_copy_bytes(data, path) for path, data in blobs)
     n += _atomic_copy_bytes(text, os.path.join(base, "manifest.json"))

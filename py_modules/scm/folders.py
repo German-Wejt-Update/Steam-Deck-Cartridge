@@ -6,6 +6,7 @@
 - ссылки (файлы и папки) не открываются; путь ROM проходит manifest.safe_rel (без «..», кавычек, $ и т. п.);
 - лимиты: глубина, число просмотренных записей, число игр, время.
 Название — из имени файла без расширения и меток вида (USA), [v1.2]. PS3 — папка игры с PS3_GAME/USRDIR/EBOOT.BIN.
+0.3.24: ПК-игры — <накопитель>/Proton/PC/Games/<Название>/ (папка игры целиком), см. scan_pc().
 """
 import os
 import re
@@ -157,14 +158,147 @@ def _files(sysdir, exts, budget, depth=0):
     return out
 
 
+# 0.3.24 (решение пользователя 08.12.2026): ПК-игры. <накопитель>/Proton/PC/Games/<Название игры>/ — папка игры
+# целиком. Смотрим ТОЛЬКО в корень папки игры (без подпапок). Служебные .exe пропускаем по открытому списку (по началу
+# имени, без учёта регистра). Остался ровно один .exe — это игра (имя — имя папки); два и больше — не гадаем, игра
+# в «непонятно, что запускать»; ни одного — папку молча пропускаем. Обложки — Proton/PC/Covers/<Название>/<вид>.png|jpg
+# (виды как в .cartridge/art: grid_p, grid, hero, logo). Только чтение, ссылки не открываются.
+PC_ROOT = "Proton"
+PC_GAMES = "Proton/PC/Games"
+PC_COVERS = "Proton/PC/Covers"
+PC_SKIP_EXE = ("unitycrashhandler", "unins", "setup", "redist", "vcredist", "dxsetup",
+               # 0.3.24 (решение владельца 11.12.2026): то, что никогда не бывает самой игрой. «steam.» — только
+               # steam.exe (заглушка Proton, её копировал в папку игры старый распаковщик)
+               "steam.", "steamerrorreporter", "vc_redist", "dxwebsetup", "oalinst", "ue4prereqsetup",
+               "ueprereqsetup", "crashreportclient", "crashpad_handler", "dotnetfx", "physx")
+PC_ART_KINDS = ("grid_p", "grid", "hero", "logo")
+
+
+def pc_service_exe(name: str) -> bool:
+    return name.lower().startswith(PC_SKIP_EXE)
+
+
+def _no_links(mount, rel):
+    """Ни одна часть пути rel внутри накопителя не ссылка."""
+    p = mount
+    for part in rel.split("/"):
+        p = os.path.join(p, part)
+        if os.path.islink(p):
+            return False
+    return True
+
+
+def pc_art(mount, name):
+    """{вид: путь относительно накопителя} — обложки ПК-игры из Proton/PC/Covers/<name>/ (только png/jpg)."""
+    out = {}
+    d = PC_COVERS + "/" + name
+    if not _no_links(mount, d) or not os.path.isdir(os.path.join(mount, d)):
+        return out
+    for kind in PC_ART_KINDS:
+        for ext in ("png", "jpg", "jpeg", "PNG", "JPG", "JPEG"):
+            rel = "%s/%s.%s" % (d, kind, ext)
+            full = os.path.join(mount, rel)
+            if mf.safe_rel(rel) and os.path.isfile(full) and not os.path.islink(full) and mf._inside(mount, full):
+                out[kind] = rel
+                break
+    return out
+
+
+def scan_pc(mount, budget=None):
+    """→ {"games": [{name, system: "pc", rom, art}], "unclear": [{name, folder, exes}]}. rom — путь .exe относительно
+    накопителя. Только корень папки каждой игры."""
+    budget = budget or _Budget(time.monotonic)
+    games, unclear = [], []
+    if not _no_links(mount, PC_GAMES):
+        return {"games": [], "unclear": []}
+    root = os.path.join(mount, PC_GAMES)
+    if not os.path.isdir(root) or not mf._inside(mount, root):
+        return {"games": [], "unclear": []}
+    for name, is_dir, _ in _listdir(root, budget):
+        if budget.cut:
+            break
+        if not is_dir:
+            continue
+        folder = PC_GAMES + "/" + name
+        exes = [n for n, d, f in _listdir(os.path.join(root, name), budget)
+                if f and n.lower().endswith(".exe") and not pc_service_exe(n)]
+        if not exes:
+            continue                                                  # нет .exe — молча пропускаем
+        if len(exes) > 1:
+            unclear.append({"name": name[:mf.MAX_NAME], "folder": folder, "exes": len(exes)})
+            continue
+        rel = mf.safe_rel(folder + "/" + exes[0])
+        if not rel or not mf._inside(mount, os.path.join(mount, rel)):
+            continue
+        games.append({"name": name[:mf.MAX_NAME], "system": "pc", "rom": rel, "art": pc_art(mount, name)})
+        if len(games) >= MAX_GAMES:
+            budget.cut = True
+    return {"games": games, "unclear": unclear}
+
+
+def is_pc(rel) -> bool:
+    return str(rel or "").startswith(PC_GAMES + "/")
+
+
+def pc_folder(rel):
+    """Proton/PC/Games/<папка>/…/<x>.exe → <папка>; иначе None. .exe может лежать и в подпапке (выбор плитки)."""
+    rel = mf.safe_rel(rel)
+    if not rel or not is_pc(rel) or not rel.lower().endswith(".exe"):
+        return None
+    parts = rel.split("/")
+    return parts[3] if len(parts) >= 5 and parts[3] else None
+
+
+def _pc_file_ok(mount, rel):
+    full = os.path.join(mount, rel)
+    return _no_links(mount, rel) and os.path.isfile(full) and mf._inside(mount, full)
+
+
+def pc_choices(mount, manifest_games, db_games):
+    """0.3.24, CORE_LOGIC §5 (решение владельца 11.12.2026): какой .exe запускать в папке ПК-игры, если это уже
+    выбрано — записью картриджа или рабочей (не удалённой) плиткой любого аккаунта. Без догадок: .exe реально лежит
+    внутри папки игры (в т.ч. в подпапке). Разные .exe одной папки → не угадываем (конфликт).
+    → ({папка: rel}, {папка: [rel, …]} — конфликты)."""
+    picks = {}
+    for g in manifest_games or []:
+        if g.get("system") == "pc":
+            f = pc_folder(g.get("rom"))
+            if f and _pc_file_ok(mount, g["rom"]):
+                picks.setdefault(f, set()).add(g["rom"])
+    for rel, g in (db_games or {}).items():
+        f = pc_folder(rel)
+        if not f:
+            continue
+        live = any(isinstance(e, dict) and e.get("appid") and not e.get("removed")
+                   for e in (g.get("accounts") or {}).values())
+        if live and _pc_file_ok(mount, rel):
+            picks.setdefault(f, set()).add(rel)
+    choices = {f: next(iter(r)) for f, r in picks.items() if len(r) == 1}
+    conflicts = {f: sorted(r) for f, r in picks.items() if len(r) > 1}
+    return choices, conflicts
+
+
 def scan(mount, clock=time.monotonic):
-    """→ {"games": [{name, system, rom}], "truncated": bool, "skipped_dirs": [...]}. rom — относительно карты."""
+    """→ {"games": [{name, system, rom}], "truncated": bool, "skipped_dirs": [...], "pc_unclear": [...]}.
+    rom — относительно карты. 0.3.24: + ПК-игры (scan_pc) — в том же списке games, system "pc"."""
     budget = _Budget(clock)
-    root = os.path.join(mount, ROMS)
     games, skipped = [], []
+    _scan_roms(mount, budget, games, skipped)
+    pc = scan_pc(mount, budget) if not budget.cut else {"games": [], "unclear": []}
+    for g in pc["games"]:
+        if len(games) >= MAX_GAMES:
+            budget.cut = True
+            break
+        games.append(g)
+    return {"games": games, "truncated": budget.cut, "skipped_dirs": skipped[:50], "pc_unclear": pc["unclear"]}
+
+
+def _scan_roms(mount, budget, games, skipped):
+    """Игры эмуляторов: Emulation/roms/<система>/ (как до 0.3.24)."""
+    root = os.path.join(mount, ROMS)
     if os.path.islink(os.path.join(mount, "Emulation")) or os.path.islink(root) or not os.path.isdir(root) \
             or not mf._inside(mount, root):
-        return {"games": [], "truncated": False, "skipped_dirs": []}
+        return
     for name, is_dir, _ in _listdir(root, budget):
         system = em.ROM_DIRS.get(name.lower())
         if not is_dir:
@@ -184,7 +318,6 @@ def scan(mount, clock=time.monotonic):
                 break
         if budget.cut:
             break
-    return {"games": games, "truncated": budget.cut, "skipped_dirs": skipped[:50]}
 
 
 # 0.3.6: большой USB-SSD — не пересканировать папки на каждой сверке. Кэш на накопитель; сбрасывается, если
@@ -195,14 +328,13 @@ _cache = {}
 _CACHE_MAX = 16
 
 
-def _signature(mount):
-    root = os.path.join(mount, ROMS)
+def _dir_sig(root, budget):
+    """mtime папки и её подпапок (файл/папка добавлены или удалены) или None, если папки нет."""
     try:
         st = os.stat(root)
     except OSError:
         return None
     sig = [(st.st_dev, st.st_ino, st.st_mtime_ns)]
-    budget = _Budget(time.monotonic)
     for name, is_dir, _ in _listdir(root, budget):
         if is_dir:
             try:
@@ -210,6 +342,16 @@ def _signature(mount):
             except OSError:
                 pass
     return tuple(sig)
+
+
+def _signature(mount):
+    """0.3.24: + папки ПК-игр и их обложек (новая игра / .exe / обложка → кэш сбрасывается сразу)."""
+    budget = _Budget(time.monotonic)
+    parts = [_dir_sig(os.path.join(mount, ROMS), budget), _dir_sig(os.path.join(mount, PC_GAMES), budget),
+             _dir_sig(os.path.join(mount, PC_COVERS), budget)]
+    if all(p is None for p in parts):
+        return None
+    return tuple(parts)
 
 
 def scan_cached(mount, clock=time.monotonic):

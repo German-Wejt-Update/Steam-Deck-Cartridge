@@ -60,6 +60,50 @@ export async function applyDesired(d: Desired): Promise<Applied> {
   return res;
 }
 
+// 0.3.24, причина Б (решение владельца 11.12.2026): запись «скрыто плагином» — ДО просьбы к Steam скрыть, а не после
+// подтверждения BIsHidden. Живой Дек 11.12: Steam скрывал плитку позже проверки → запись не делалась → плитка
+// оставалась скрытой навсегда (показываем только скрытое плагином). Запись снимается, если:
+//   • вызов скрытия упал;
+//   • плитка реально показана;
+//   • сверка просит показать, а плитка видна дольше STALE_MS подряд (запись ложная: Steam не скрыл). Не сразу —
+//     Steam может применить скрытие позже, снятая раньше времени запись снова оставила бы плитку скрытой навсегда.
+// Ручное скрытие пользователя: в toHide попадает только ВИДИМАЯ плитка, уже скрытая — никогда не записывается.
+export type Rec = (hidden: number[], shown: number[]) => Promise<unknown>;
+export const STALE_MS = 10000;
+const staleSince = new Map<number, number>();
+export async function applyDesiredRecorded(d: Desired, rec: Rec, now: () => number = Date.now): Promise<Applied> {
+  const res: Applied = { ok: ready(), hidden: [], shown: [], failed: [] };
+  if (!res.ok) return res;
+  let toHide = d.hide.filter((a) => isHidden(a) === false);
+  const toShow = d.show.filter((a) => isHidden(a) === true);
+  const visible = new Set(d.show.filter((a) => isHidden(a) === false));
+  for (const a of [...staleSince.keys()]) if (!visible.has(a)) staleSince.delete(a);
+  const stale: number[] = [];
+  for (const a of visible) {
+    const since = staleSince.get(a);
+    if (since === undefined) staleSince.set(a, now());
+    else if (now() - since >= STALE_MS) { stale.push(a); staleSince.set(a, Infinity); }   // живой Дек 11.12: один раз, пока видна
+  }
+  if (toHide.length) {
+    await rec(toHide, []);                                                   // сначала запись, потом просьба к Steam
+    try {
+      await g.collectionStore.SetAppsAsHidden(toHide, true);
+    } catch {
+      await rec([], toHide);                                                 // скрыть не удалось — запись снимается
+      res.failed.push(...toHide);
+      toHide = [];
+    }
+  }
+  if (toShow.length) {
+    try { await g.collectionStore.SetAppsAsHidden(toShow, false); } catch { /* запись остаётся — повтор на сверке */ }
+  }
+  for (const a of toHide) if (isHidden(a) === true) res.hidden.push(a);     // для журнала; не подтверждено — запись держим
+  for (const a of toShow) (isHidden(a) === false ? res.shown : res.failed).push(a);
+  const drop = [...res.shown, ...stale];
+  if (drop.length) await rec([], drop);
+  return res;
+}
+
 // Текущий аккаунт (account_id = SteamID64 − 76561197960265728). Путь в интерфейсе Steam НЕ проверен на Деке.
 export function currentAccount(): string | null {
   try {
@@ -91,13 +135,19 @@ export function unquotePath(p: string): string {
   return s;
 }
 
-export async function addShortcut(name: string, exe: string, startDir: string, launchOptions: string): Promise<number | null> {
+// 0.3.24: compatTool — ПК-игра (Proton): назначается ТОЛЬКО что созданной своей плитке функцией Steam
+// SpecifyCompatTool (по умолчанию Proton Experimental; пользователь меняет в свойствах игры). Чужим плиткам — никогда.
+export const PC_COMPAT_TOOLS = ["proton_experimental"];
+export async function addShortcut(name: string, exe: string, startDir: string, launchOptions: string,
+                                  compatTool?: string): Promise<number | null> {
   if (!has("SteamClient.Apps.AddShortcut")) return null;
   const appid = await g.SteamClient.Apps.AddShortcut(name, unquotePath(exe), unquotePath(startDir), launchOptions);
   if (typeof appid !== "number") return null;
   // Как EmuDecky: имя и параметры выставляем отдельно (AddShortcut может их игнорировать).
   if (has("SteamClient.Apps.SetShortcutName")) g.SteamClient.Apps.SetShortcutName(appid, name);
   if (has("SteamClient.Apps.SetShortcutLaunchOptions")) g.SteamClient.Apps.SetShortcutLaunchOptions(appid, launchOptions);
+  if (compatTool && PC_COMPAT_TOOLS.includes(compatTool) && has("SteamClient.Apps.SpecifyCompatTool"))
+    g.SteamClient.Apps.SpecifyCompatTool(appid, compatTool);
   return appid;
 }
 

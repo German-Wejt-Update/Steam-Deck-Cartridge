@@ -119,7 +119,8 @@ export default function Key() {
   ) : undefined;
 
   return (
-    <Screen kicker={t("key.title")} title={t(line.key, line.vars)} side={side}>
+    <Screen kicker={t("key.title")} title={t(line.key, line.vars)} side={side}
+            onStep={() => { if (!qrOn) return false; hideQr(); return true; }}>       {/* «Назад» — убрать QR */}
       {msg && <div style={{ color: good ? C.ok : C.white, fontWeight: 700, fontSize: 16, margin: "4px 0 8px" }}>{msg}</div>}
       {reminder && <Note>{t("sgdb.file_reminder", { file: reminder })}</Note>}
 

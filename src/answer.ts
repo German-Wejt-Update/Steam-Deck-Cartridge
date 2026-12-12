@@ -14,7 +14,7 @@ export const MOUNT_WAIT = 5000;           // открыли, а окно так 
 export const MAX_OPENS = 2;
 const opens = new Map<string, number>();
 
-export type WindowKind = "drive" | "prompt" | "emu";
+export type WindowKind = "drive" | "prompt" | "emu" | "repair";
 export type WindowEvent = "open" | "hold" | "answered" | "closed" | "gone" | "cap" | "lost";
 type Log = (event: WindowEvent, kind: string, why: string) => void;
 let log: Log = () => undefined;

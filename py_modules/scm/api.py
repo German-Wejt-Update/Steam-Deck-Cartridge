@@ -15,6 +15,8 @@ from . import cards as cards_mod
 from . import cuefix
 from . import db as db_mod
 from . import drives
+from . import gamefiles
+from . import mover
 from . import emulators
 from . import emupick
 from . import folders
@@ -45,6 +47,9 @@ class Backend:
         self.snoozed = {}                        # {snooze_key: ID монтирования}
         self.later = {}                          # 0.3.19: {snooze_key: (ID монтирования, {ключи игр})} — снятые галочки
         self.last_offers = None                  # последний расчёт «Найдены новые игры» (на каждой сверке)
+        self.last_pc_unclear = {}                # 0.3.24: ПК-игры «непонятно, что запускать» (на каждой сверке)
+        self.move_job = None                     # 0.3.24: идущий / последний перенос «Менеджера игр»
+        self.delete_plans = {}                   # 0.3.24: токен → план удаления (двухшаговое удаление)
         self.clock = time.monotonic
         self._claims = {}                        # 0.3.2: (аккаунт, карта, ключ игры) → (token, время): «создаю ярлык»
         self._claim_lock = threading.Lock()
@@ -105,6 +110,7 @@ class Backend:
             out.append({"uuid": c["uuid"], "label": c["label"], "manifest": bool(m), "foreign": foreign,
                         "games_on_card": len(m["games"]) if m else 0, "ask": ask, "new_count": new_count,
                         "bus": c.get("bus", ""), "approved": True,
+                        "pc_unclear": self.last_pc_unclear.get(c["uuid"], []),
                         **disk_usage(c["mount"])})
         for d in self.drives_pending():              # 0.3.18: внешний без согласия — в панели, но не картридж
             out.append({"uuid": d["uuid"], "label": d["label"], "manifest": False, "foreign": False,
@@ -166,7 +172,7 @@ class Backend:
     def make_write(self, uuid, rels, with_art=True, sgdb_missing=False):
         """Единственная запись на карту — только по кнопке. Пока идёт — writing=True (панель: «не вынимай»)."""
         with self._write_lock:
-            if self.writing:
+            if self.writing or self.moving():
                 raise ValueError("busy")
             self.writing = True
         try:
@@ -175,11 +181,260 @@ class Backend:
             manifest, files = mf.build(db, uuid, acc, c["mount"], self.env.steam_root, self.settings.data["deck_id"],
                                        set(rels), with_art, self._shortcuts(acc))
             if with_art and sgdb_missing:                # «Недостающие — найти на SteamGridDB»: скачать ДО записи
-                self._sgdb_fill(manifest, files)
+                self._sgdb_fill(manifest, files, c["mount"])
             written = mf.write(c["mount"], manifest, files)
             return {"games": len(manifest["games"]), "art": len(files), "written": written,
                     "external": drives.is_external(c)}             # 0.3.21: журнал панели — «drive»
         finally:
+            self.writing = False
+
+    # --- 0.3.24 «Менеджер игр» (CORE_LOGIC §7): файлы игр — ТОЛЬКО по команде пользователя в этом окне
+    def moving(self):
+        j = self.move_job
+        return bool(j and j["state"] in ("copy", "install"))
+
+    def _approved(self, uuid):
+        c = self._card(uuid)                         # только одобренные (картриджи); внутренний диск сюда не попадает
+        return c
+
+    def _running(self, uuid, u, running_appid):
+        """Игра запущена: Steam сообщил её AppID (любая плитка любого аккаунта на этот путь) или её файлы открыты."""
+        rid = int(running_appid or 0)
+        if rid:
+            games = db_mod.load(self.env.db_path)["cards"].get(uuid, {}).get("games", {})
+            for rel in u["files"]:
+                for a in (games.get(rel) or {}).get("accounts", {}).values():
+                    if isinstance(a, dict) and (a.get("appid") == rid or rid in a.get("dups", [])):
+                        return True
+        c = self._card(uuid)
+        return mover.open_by_process([os.path.join(c["mount"], t) for t in u["tops"]])
+
+    def _manager_games(self, c):
+        """0.3.24 (владелец 12.12.2026): игры накопителя для «Менеджера» — по тому же правилу, что и сверка
+        (CORE_LOGIC §5): ПК-игра с .exe, выбранным плиткой любого аккаунта или картриджем (в подпапке, в папке с 2+
+        .exe), — тоже игра; разные выборы в одной папке — не угадываем, такой папки в списке нет."""
+        games = folders.scan(c["mount"])["games"]
+        m, _ = mf.read(c["mount"])
+        ch, conf = folders.pc_choices(c["mount"], (m or {}).get("games", []),
+                                      db_mod.load(self.env.db_path)["cards"].get(c["uuid"], {}).get("games", {}))
+        out = []
+        for g in games:
+            f = folders.pc_folder(g["rom"]) if g.get("system") == "pc" else None
+            if f is not None and (f in conf or (f in ch and ch[f] != g["rom"])):
+                continue
+            out.append(g)
+        have = {g["rom"] for g in out}
+        for f, rel in sorted(ch.items()):
+            if rel not in have:                                   # выборы и конфликты не пересекаются
+                out.append({"name": f[:mf.MAX_NAME], "system": "pc", "rom": rel, "art": folders.pc_art(c["mount"], f)})
+        return out
+
+    def manager_list(self, uuid):
+        """Игры накопителя (только Emulation/roms и Proton/PC/Games) с размером; недоступные — с причиной.
+        Открытие окна убирает остатки прерванных переносов в .cartridge/moving/ (ответ 7) — если перенос не идёт."""
+        c = self._approved(uuid)
+        cleaned = 0 if self.moving() else mover.cleanup_all(c["mount"])
+        games_found = self._manager_games(c)
+        known = db_mod.load(self.env.db_path)["cards"].get(uuid, {}).get("games", {})
+        others = [x for x in cards_mod.env_cards(self.env) if x["uuid"] != uuid]
+        out = []
+        for g in games_found:
+            e = {"rel": g["rom"], "name": (known.get(g["rom"]) or {}).get("name") or g["name"], "system": g["system"]}
+            try:
+                u = gamefiles.unit(c["mount"], g["rom"], games_found)
+                e.update(size=u["size"], files=len(u["files"]))
+                # 0.3.24 (владелец 12.12.2026): игра уже есть на том накопителе — туда ни перенос, ни копия (поверх — никогда)
+                e["exists_on"] = [x["uuid"] for x in others if any(mover.taken(x["mount"], t) for t in u["tops"])]
+            except gamefiles.Unclear as x:
+                e["unclear"] = str(x)
+            except OSError:
+                e["unclear"] = "read"
+            out.append(e)
+        out.sort(key=lambda e: e["name"].lower())
+        targets = [{"uuid": x["uuid"], "label": x["label"], "free": mover.free_bytes(x["mount"]),
+                    "external": drives.is_external(x)}
+                   for x in others]
+        return {"uuid": uuid, "label": c["label"], "external": drives.is_external(c), "games": out,
+                "used": sum(e.get("size", 0) for e in out),
+                "targets": targets, "observe": bool(self.settings.data["observe"]), "cleaned": cleaned,
+                "busy": self.writing or self.moving()}
+
+    def manager_copy(self, uuid, rels, dst_uuid, running_appid=0):
+        """0.3.24 «Копировать» (эскиз владельца 12.12.2026): как «Перенести» — копия во временную папку → сверка
+        sha256 → на место, записи картриджа дописываются на КУДА, — но исходник НЕ удаляется."""
+        return self.manager_move(uuid, rels, dst_uuid, running_appid, copy=True)
+
+    def manager_move(self, uuid, rels, dst_uuid, running_appid=0, copy=False):
+        """«Перенести» выбранные игры: все проверки — сразу (место — на все вместе), копирование — в фоне,
+        по одной игре (manager_status). Сбой — текущая игра цела на ОТКУДА, следующие не начинаются."""
+        if self.settings.data["observe"]:
+            raise ValueError("observe")
+        rels = [rels] if isinstance(rels, str) else list(rels)
+        if not rels:
+            raise ValueError("empty")
+        with self._write_lock:
+            if self.writing or self.moving():
+                raise ValueError("busy")
+            src, dst = self._approved(uuid), self._approved(dst_uuid)
+            if src["uuid"] == dst["uuid"]:
+                raise ValueError("same")
+            games_found = self._manager_games(src)
+            units = []
+            for rel in rels:
+                try:
+                    u = gamefiles.unit(src["mount"], rel, games_found)
+                except gamefiles.Unclear as x:
+                    raise ValueError("unclear:" + str(x))
+                if self._running(uuid, u, running_appid):
+                    raise ValueError("running")
+                units.append(u)
+            together = {"tops": [t for u in units for t in u["tops"]], "size": sum(u["size"] for u in units)}
+            try:
+                mover.check(dst["mount"], together)
+            except mover.MoveError as x:
+                raise ValueError(str(x))
+            job = {"id": os.urandom(6).hex(), "state": "copy", "done": 0, "total": together["size"], "error": "",
+                   "rels": rels, "moved": 0, "from": uuid, "to": dst_uuid, "cancel": False,
+                   "mode": "copy" if copy else "move"}
+            self.move_job = job
+        threading.Thread(target=self._move_run, args=(job, src, dst, units), daemon=True).start()
+        return {"ok": True, "id": job["id"], "total": together["size"]}
+
+    def _move_run(self, job, src, dst, units):
+        stage = None
+        base = 0
+        try:
+            for i, u in enumerate(units):
+                stage = mover.stage_dir(dst["mount"], "%s-%d" % (job["id"], i))
+                mover.copy_verify(src["mount"], stage, u, lambda: job["cancel"],
+                                  lambda n, b=base: job.__setitem__("done", b + n))
+                if job["cancel"]:
+                    raise mover.MoveError("cancelled")
+                job["state"] = "install"
+                mover.install(dst["mount"], stage, u)
+                job["installed"] = True
+                try:
+                    self._move_manifest(src, dst, set(u["files"]))
+                except (OSError, ValueError):
+                    job["manifest_error"] = True         # игра перенесена; записи картриджа не перенеслись
+                if job.get("mode") != "copy":                # «Копировать» — исходник остаётся
+                    mover.remove_files(src["mount"], u["files"], u["dirs"])
+                mover.cleanup_stage(dst["mount"], stage)
+                stage = None
+                job["moved"] += 1
+                base += u["size"]
+                job["state"] = "copy"
+            job["state"] = "done"
+        except mover.MoveError as x:
+            job["state"], job["error"] = ("cancelled" if str(x) == "cancelled" else "failed"), str(x)
+        except OSError as x:
+            job["state"], job["error"] = "failed", type(x).__name__
+        finally:
+            if stage:
+                try:
+                    mover.cleanup_stage(dst["mount"], stage)
+                except OSError:
+                    pass
+            if job["state"] in ("copy", "install"):
+                job["state"] = "failed"
+            folders._cache.clear()
+            cb = getattr(self, "on_files_changed", None)
+            if cb:
+                cb(job)
+
+    def _move_manifest(self, src, dst, files):
+        """Записи и обложки перенесённых игр из .cartridge ОТКУДА → .cartridge КУДА (ответ 5: создаём .cartridge
+        на КУДА только ради них). КУДА — картридж другой Деки → не трогаем."""
+        sm, _ = mf.read(src["mount"])
+        moved = [g for g in (sm or {}).get("games", []) if g["rom"] in files] if sm else []
+        if not moved:
+            return 0
+        if mf.is_foreign(sm, self.settings.data["deck_id"]):
+            return 0
+        dm, _ = mf.read(dst["mount"])
+        if dm and mf.is_foreign(dm, self.settings.data["deck_id"]):
+            return 0
+        games = {g["rom"]: g for g in (dm or {}).get("games", [])}
+        arts = {}
+        for g in moved:
+            for kind, ap in g["art"].items():
+                arts[ap] = os.path.join(src["mount"], ap)
+            games[g["rom"]] = g
+        out = []
+        for g in games.values():
+            e = {"name": g["name"], "system": g["system"], "rom": g["rom"], "art": g["art"]}
+            if g.get("emulator"):
+                e["emulator"] = g["emulator"]
+            out.append(e)
+        manifest = {"version": mf.VERSION, "deck_id": self.settings.data["deck_id"], "card_uuid": dst["uuid"],
+                    "games": out}
+        return mf.write(dst["mount"], manifest, arts)
+
+    def manager_status(self):
+        d = getattr(self, "delete_prog", None)
+        if d:                                              # 0.3.24: идёт удаление — только для окна хода
+            return {"state": d["state"], "rels": list(d["rels"]), "moved": d["moved"]}
+        j = self.move_job
+        if not j:
+            return {"state": "none"}
+        return dict({k: j[k] for k in ("id", "state", "done", "total", "error", "rels", "moved", "from", "to")},
+                    mode=j.get("mode", "move"))
+
+    def manager_cancel(self):
+        j = self.move_job
+        if j and j["state"] == "copy":
+            j["cancel"] = True
+        return {"ok": True}
+
+    def manager_plan_delete(self, uuid, rels, running_appid=0):
+        """Шаг 1 удаления: точный список файлов + токен. Удаляется только по этому токену и только этот список."""
+        c = self._approved(uuid)
+        games_found = self._manager_games(c)
+        files, dirs, tops, size, units = [], [], [], 0, []
+        for rel in rels:
+            try:
+                u = gamefiles.unit(c["mount"], rel, games_found)
+            except gamefiles.Unclear as x:
+                raise ValueError("unclear:" + str(x))
+            if self._running(uuid, u, running_appid):
+                raise ValueError("running")
+            files += u["files"]
+            dirs += u["dirs"]
+            tops += u["tops"]
+            size += u["size"]
+            units.append((list(u["files"]), list(u["dirs"])))
+        token = os.urandom(8).hex()
+        self.delete_plans = {token: {"uuid": uuid, "mount_id": c.get("mount_id", ""), "rels": list(rels),
+                                     "files": files, "dirs": dirs, "tops": tops, "units": units, "at": time.monotonic()}}
+        return {"token": token, "files": len(files), "size": size, "tops": tops[:50], "games": len(rels)}
+
+    def manager_delete(self, token, running_appid=0):
+        """Шаг 2: только по токену шага 1 (5 мин, та же вставка накопителя), только его список файлов."""
+        p = self.delete_plans.pop(str(token), None)
+        self.delete_plans = {}
+        if not p or time.monotonic() - p["at"] > 300:
+            raise ValueError("token")
+        with self._write_lock:
+            if self.writing or self.moving():
+                raise ValueError("busy")
+            self.writing = True
+        try:
+            c = self._approved(p["uuid"])
+            if c.get("mount_id", "") != p["mount_id"]:
+                raise ValueError("token")
+            u = {"files": p["files"], "tops": p["tops"]}
+            if self._running(p["uuid"], u, running_appid):
+                raise ValueError("running")
+            # 0.3.24 окно хода удаления: те же файлы того же плана, по одной игре подряд → «N из M» (manager_status)
+            prog = {"state": "delete", "rels": list(p["rels"]), "moved": 0}
+            self.delete_prog = prog
+            for f, d in p["units"]:
+                mover.remove_files(c["mount"], f, d)
+                prog["moved"] += 1
+            folders._cache.clear()
+            return {"ok": True, "games": len(p["rels"]), "files": len(p["files"])}
+        finally:
+            self.delete_prog = None
             self.writing = False
 
     # --- «Чужая карта»
@@ -568,14 +823,20 @@ class Backend:
         return r
     SGDB_MAX_GAMES = 100
 
-    def _sgdb_fill(self, manifest, files):
+    def _sgdb_fill(self, manifest, files, mount=None):
         """Для «Сделать картридж»: недостающие виды обложек из SteamGridDB → в files как байты (на карту — в
         .cartridge/art, как обычные). Ошибка сети — игра остаётся без обложки, запись не прерывается."""
         import base64
         import hashlib
         n = 0
         for e in manifest["games"]:
-            missing = [k for k in ("grid_p", "grid", "hero", "logo") if k not in e["art"]]
+            pcf = mf.pc_folder_of(e["rom"]) if e.get("system") == "pc" and mount else None
+            if pcf:                                      # 0.3.24 (В, §7): ПК — недостающие файлы в Proton/PC/Covers/<папка>/
+                have = mf.pc_cover_kinds(mount, pcf) | {f.split("/")[4].rsplit(".", 1)[0] for f in files
+                                                         if f.startswith("%s/%s/" % (mf.PC_COVERS, pcf))}
+                missing = [k for k in mf.PC_KINDS if k not in have]
+            else:
+                missing = [k for k in ("grid_p", "grid", "hero", "logo") if k not in e["art"]]
             if not missing or n >= self.SGDB_MAX_GAMES:
                 continue
             n += 1
@@ -587,6 +848,10 @@ class Backend:
                 continue
             key = hashlib.sha1(e["rom"].encode()).hexdigest()[:16]
             for kind, img in got.items():
+                if pcf:
+                    if kind in missing and img["ext"] in ("png", "jpg"):
+                        files["%s/%s/%s.%s" % (mf.PC_COVERS, pcf, kind, img["ext"])] = base64.b64decode(img["b64"])
+                    continue
                 dst = "%s/%s_%s.%s" % (mf.ART, key, kind, img["ext"])
                 files[dst] = base64.b64decode(img["b64"])
                 e["art"][kind] = dst
@@ -654,6 +919,8 @@ class Backend:
                 if not ids or not reconcile.rom_exists(c["mount"], rel):
                     continue
                 key = folders.game_key(rel)
+                # 0.3.24: ПК-игра — обложки с накопителя из Proton/PC/Covers/<папка игры>/ (как картридж: «Обложки с карты»)
+                pc_art = folders.pc_art(c["mount"], rel.split("/")[3]) if st["art_card"] and folders.is_pc(rel) else {}
                 others = []                                  # (аккаунт, appid) той же игры на этом Деке
                 if st["family"]:
                     for r2, g2 in sorted(games.items()):
@@ -669,7 +936,7 @@ class Backend:
                         if kind in have or len(out) >= self.ART_BATCH or size >= self.ART_BATCH_BYTES:
                             continue
                         img, src = None, ""
-                        crel = (man.get(key) or {}).get("art", {}).get(kind)
+                        crel = (man.get(key) or {}).get("art", {}).get(kind) or pc_art.get(kind)
                         if crel and fresh(appid, kind, "card"):
                             img, src = self._steam_ok(read_art_b64(c["mount"], crel)), "card"
                         for a2, ap2 in others:
@@ -715,7 +982,48 @@ class Backend:
 
     def offers(self):
         self.last_offers = newgames.offers(self)
+        self.last_pc_unclear = self.pc_unclear()
         return self.last_offers
+
+    def pc_unclear(self):
+        """0.3.24: ПК-игры, где в корне папки два .exe и больше: {uuid: [название папки]} для строки в панели
+        «<игра>: непонятно, что запускать…». Не показываем, если у текущего аккаунта уже есть плитка в эту папку
+        (ПК-порт, добавленный вручную, работает как раньше). Считается на сверке (кэш сканирования), не на опросе."""
+        acc = acc_mod.current_account(self.env.steam_root)
+        cards = cards_mod.env_cards(self.env)
+        out, items, db = {}, None, None
+        for c in cards:
+            unclear = folders.scan_cached(c["mount"]).get("pc_unclear") or []
+            # 0.3.24 (А, §5): выбор .exe плиткой любого аккаунта / картриджем снимает «непонятно»; разные выборы в одной
+            # папке — наоборот, «непонятно» (не угадываем)
+            db = db if db is not None else db_mod.load(self.env.db_path)
+            m, _ = mf.read(c["mount"])
+            ch, conf = folders.pc_choices(c["mount"], (m or {}).get("games", []),
+                                          db["cards"].get(c["uuid"], {}).get("games", {}))
+            unclear = [x for x in unclear if x["folder"].rsplit("/", 1)[1] not in ch and x["folder"].rsplit("/", 1)[1] not in conf] + \
+                      [{"name": f[:mf.MAX_NAME], "folder": folders.PC_GAMES + "/" + f} for f in sorted(conf)]
+            if not unclear:
+                continue
+            if items is None:
+                items = self._vdf_items(acc) if acc else []
+            mine = set()
+            for sc in items:
+                u, rel = cards_mod.split_card_path(sc.get("rom") or "", cards, self.env.media_root) if sc.get("rom") else (None, None)
+                if u == c["uuid"] and rel:
+                    mine.add(rel)
+            names = [x["name"] for x in unclear if not any(r.startswith(x["folder"] + "/") for r in mine)]
+            if names:
+                out[c["uuid"]] = names[:20]
+        return out
+
+    def repair_keep(self, appids):
+        """0.3.24 окно «Скрытые игры»: «Оставить скрытыми» / снятые галочки — как скрытые вручную, больше не
+        спрашиваем. Только AppID игр с накопителей этого аккаунта (по базе)."""
+        acc = self._account()
+        ok = sorted({int(x) for x in appids} & self.known_appids(acc))
+        if ok:
+            self.settings.keep_hidden(acc, ok)
+        return len(ok)
 
     def decline(self, uuid, rels):
         """«Добавить» со снятыми галочками: снятые больше не предлагать для этой карты и аккаунта."""
@@ -968,6 +1276,10 @@ def frontend_state(rep, settings: Settings, offers=None, drives_waiting=None):
                     for o in (offers or []) if o["mode"] != "none"]
     # 0.3.18: внешние накопители без согласия — окно-предупреждение (всегда, при любых настройках и «Наблюдении»)
     st["drives"] = [{"uuid": d["uuid"], "label": d["label"], "mount_id": d["mount_id"]} for d in (drives_waiting or [])]
+    # 0.3.24 окно «Скрытые игры» (разовая починка причины Б). При «Наблюдении» — не спрашиваем (в Steam ничего не меняем).
+    from . import daemon
+    acc = rep.get("current_account")
+    st["repair"] = [] if st["observe"] or not acc else daemon.repair_groups(rep, settings.kept_hidden(acc))
     return st
 
 
@@ -985,11 +1297,13 @@ def restore_all(backend: "Backend"):
 
 
 def read_art_b64(mount, rel):
-    """Обложка с карты для SetCustomArtworkForApp: только проверенная картинка из .cartridge/art."""
+    """Обложка с карты для SetCustomArtworkForApp: только проверенная картинка из .cartridge/art.
+    0.3.24: и из Proton/PC/Covers/ (обложки ПК-игр), так же — только картинка, только внутри накопителя, без ссылок."""
     import base64
     ap = mf.safe_rel(rel)
     full = os.path.join(mount, ap) if ap else ""
-    if not ap.startswith(mf.ART + "/") or not mf._inside(mount, full) or not os.path.isfile(full):
+    if not (ap.startswith(mf.ART + "/") or ap.startswith(folders.PC_COVERS + "/")) or not mf._inside(mount, full) \
+            or not os.path.isfile(full) or os.path.islink(full):
         return None
     with open(full, "rb") as f:
         data = f.read(mf.MAX_ART + 1)

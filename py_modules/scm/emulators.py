@@ -306,12 +306,35 @@ def launch_line(emu_id, how, rom_abs, home=HOME):
     return {"exe": _q(val), "start_dir": _q(os.path.dirname(val)), "launch_options": args}
 
 
+# 0.3.24 (решение пользователя 08.12.2026): ПК-игра — сторонняя игра Steam (.exe с накопителя) с Proton. Proton
+# назначает сам Steam по просьбе плагина (SteamClient.Apps.SpecifyCompatTool) — только СВОЕЙ, только что созданной
+# плитке; по умолчанию Proton Experimental, пользователь меняет в свойствах игры в Steam. Префикс создаёт Steam.
+PC_SYSTEM = "pc"
+PC_COMPAT_TOOL = "proton_experimental"
+PC_NAME = "Proton"
+
+
+def _pc_shortcut(game, mount):
+    from .folders import pc_folder
+    rom = game.get("rom") or ""
+    if not pc_folder(rom):            # Proton/PC/Games/<игра>/…/<x>.exe (0.3.24: подпапка — если так выбрала плитка)
+        return None
+    exe = os.path.join(mount, rom)
+    if UNSAFE_CHARS & set(exe):
+        return None
+    return {"name": game["name"], "emulator": None, "exe": _q(exe), "start_dir": _q(os.path.dirname(exe)),
+            "launch_options": "", "compat_tool": PC_COMPAT_TOOL}
+
+
 def shortcut_for(game, mount, rom_abs=None, **kw):
     """Данные для SteamClient.Apps.AddShortcut. Только наш эмулятор и путь ROM ВНУТРИ карты; с карты ничего не исполняем.
-    game: {name, system, rom, emulator?}. Нет готового эмулятора → None (причины — explain())."""
+    game: {name, system, rom, emulator?}. Нет готового эмулятора → None (причины — explain()).
+    0.3.24: ПК-игра (system "pc") — сам .exe игры с накопителя + compat_tool (Proton)."""
     from .manifest import safe_rel
     if not safe_rel(game.get("rom")) or UNSAFE_CHARS & set(mount) or UNSAFE_CHARS & set(game.get("name", "")):
         return None
+    if game.get("system") == PC_SYSTEM:
+        return _pc_shortcut(game, mount)
     ready, _ = pick(game.get("system"), game.get("emulator"), **kw)
     if not ready:
         return None
@@ -324,6 +347,8 @@ def shortcut_for(game, mount, rom_abs=None, **kw):
 
 def explain(game, **kw):
     """Почему игру нельзя добавить: {emulator: id|None, name, missing:[…], install_only: bool}. Готово → missing=[]."""
+    if game.get("system") == PC_SYSTEM:                       # 0.3.24: Proton — часть Steam, ничего не нужно
+        return {"emulator": None, "name": PC_NAME, "missing": [], "install_only": False}
     ready, results = pick(game.get("system"), game.get("emulator"), **kw)
     if ready:
         return {"emulator": ready["id"], "name": ready["name"], "missing": [], "install_only": False}

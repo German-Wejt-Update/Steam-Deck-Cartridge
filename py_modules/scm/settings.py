@@ -7,7 +7,9 @@ import uuid as uuid_mod
 
 DEFAULTS = {"language": "steam", "family": False, "ask_foreign": True, "art_card": True, "sgdb": False,
             "migrated": False, "observe": True, "deck_id": "", "answers": {}, "declined": {},
-            "emu_manual": {}, "emu_wait": {}, "emu_asked": {}}
+            "emu_manual": {}, "emu_wait": {}, "emu_asked": {}, "kept_hidden": {}}
+# 0.3.24 kept_hidden: {account: [appid, …]} — «Оставить скрытыми» в окне «Скрытые игры» (как скрытые вручную):
+# больше не спрашиваем, плагин их сам не показывает никогда.
 # 0.3.3 emu_manual / emu_wait / emu_asked — ручной выбор эмулятора (см. emupick.py). Только на этом Деке.
 # declined: {card_uuid: {account: [rel, …]}} — игры, с которых сняли галочку при «Добавить» (шаг 6): не предлагать снова.
 # observe = «Наблюдение»: плагин считает и показывает, что сделал бы, но в Steam НИЧЕГО не меняет. По умолчанию ВКЛ.
@@ -95,4 +97,14 @@ class Settings:
         if ans not in ("yes", "no"):
             raise ValueError("bad answer")
         self.data["answers"].setdefault(card_uuid, {})[str(account)] = ans
+        self.save()
+
+    # 0.3.24 окно «Скрытые игры»
+    def kept_hidden(self, account):
+        v = self.data["kept_hidden"].get(str(account), [])
+        return {int(x) for x in v if isinstance(x, int)} if isinstance(v, list) else set()
+
+    def keep_hidden(self, account, appids, limit=5000):
+        cur = self.kept_hidden(account) | {int(x) for x in appids}
+        self.data["kept_hidden"][str(account)] = sorted(cur)[:limit]
         self.save()

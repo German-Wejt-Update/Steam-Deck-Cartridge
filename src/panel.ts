@@ -56,3 +56,55 @@ export function keyPanelLine(tail: string | undefined, mem: KeyMem): { key: stri
   const key = ({ ok: "key.st_ok", bad: "key.st_bad", net: "key.st_net" } as Record<string, string>)[known] ?? "key.st_saved";
   return { key, vars: { mask } };
 }
+
+// 0.3.24 (пункт 1, причина найдена 08.12.2026 пробой drive.py probe-focus): меню выбора языка Steam открывает
+// отдельным окном; панель быстрого доступа становится скрытой, и Decky перестаёт рисовать панель плагина (плагин без
+// alwaysRender) — все её узлы удаляются (в журнале пробы: узел «Язык» isConnected=false через 5 мс после открытия
+// меню). После выбора языка панель рисуется заново, прежнего узла нет → Steam ставит фокус куда придётся (журнал
+// внизу, вкладка Decky). Починка точечная: открыли меню «Язык» → запомнили время; панель, нарисованная заново не
+// позже LANG_REFOCUS_MS, ОДИН раз ставит фокус на «Язык». Остальная панель живёт как раньше.
+export const LANG_REFOCUS_MS = 30000;
+const langMenu = { at: 0 };
+export const langMenuOpened = (now: number) => { langMenu.at = now; };
+// Вызывается один раз при создании панели: true — фокус на «Язык»; отметка гасится в любом случае.
+export function takeLangRefocus(now: number): boolean {
+  const at = langMenu.at;
+  langMenu.at = 0;
+  return at > 0 && now >= at && now - at <= LANG_REFOCUS_MS;
+}
+
+// 0.3.24 (вариант А, решение пользователя 08.12.2026): Decky прокручивает список плагинов и панель плагина ОДНИМ
+// контейнером — вошли в Cartridge из пролистанного списка → панель открыта сдвинутой вниз (проба: 234 px), строка
+// аккаунта (верхняя «тихая» точка) за верхним краем, Steam доводит её лишь частично — кажется, что фокус на
+// «СДЕЛАТЬ КАРТРИДЖ» и выше не идёт. Так было и в 0.3.23. Починка ТОЛЬКО для верхней тихой точки: фокус встал на
+// строку аккаунта → ближайший прокручиваемый предок — в самый верх (scrollTop = 0). Больше ничего не прокручиваем.
+export interface ScrollNode { parentElement: ScrollNode | null; scrollHeight: number; clientHeight: number; scrollTop: number }
+export function scrollerOf(el: ScrollNode | null, overflowY: (n: ScrollNode) => string): ScrollNode | null {
+  for (let n = el?.parentElement ?? null; n; n = n.parentElement) {
+    if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(overflowY(n))) return n;
+  }
+  return null;
+}
+
+// 0.3.24, dev4 (проба 08.12.2026): фокус встал на строку аккаунта → Steam ещё ~150 мс докручивает панель СВОЕЙ плавной
+// анимацией (234 → 195 → … → 97) и перебивает установку «в самый верх». Поэтому верх ставим ПОСЛЕ неё: ждём, пока
+// прокрутка утихнет (TOP_SETTLE_MS без событий scroll), не дольше TOP_WATCH_MS и только пока фокус на строке аккаунта.
+export const TOP_SETTLE_MS = 120;
+export const TOP_WATCH_MS = 800;
+export interface Timers { set(f: () => void, ms: number): unknown; clear(id: unknown): void; now(): number }
+export function holdTop(sc: ScrollNode | null, still: () => boolean, t: Timers,
+                        listen: (f: () => void) => () => void): boolean {
+  if (!sc) return false;
+  const start = t.now();
+  let timer: unknown = null;
+  let off: () => void = () => undefined;
+  const finish = () => { off(); off = () => undefined; if (timer !== null) t.clear(timer); timer = null; };
+  const settle = () => { timer = null; if (still() && sc.scrollTop > 0) sc.scrollTop = 0; finish(); };
+  off = listen(() => {
+    if (t.now() - start > TOP_WATCH_MS || !still()) { finish(); return; }
+    if (timer !== null) t.clear(timer);
+    timer = t.set(settle, TOP_SETTLE_MS);
+  });
+  timer = t.set(settle, TOP_SETTLE_MS);
+  return true;
+}

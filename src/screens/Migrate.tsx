@@ -31,7 +31,8 @@ export default function Migrate() {
   // Подпись плитки = строка перевода без числа (число крупно сверху, как в эскизе).
   const cap = (key: string) => t(key, { n: "\u0000" }).replace("\u0000", "").trim();
   return (
-    <Screen kicker={t("migrate.title")} title={t("migrate.found")}>
+    <Screen kicker={t("migrate.title")} title={t("migrate.found")}
+            onStep={() => { if (!pick) return false; setPick(false); return true; }}>    {/* «Назад» — из выбора */}
       <Note>{t("migrate.explain")}</Note>
       {info && (
         <>

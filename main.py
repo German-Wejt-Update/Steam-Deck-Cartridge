@@ -47,6 +47,7 @@ class Plugin:
         self.path_watch = api.PathFixWatch()
         _log("info", "start: observe=%s python=%s", self.backend.settings.data["observe"], sys.version.split()[0])
         self.wake = daemon.Wake()                      # 0.3.6: событие Steam «вышел из сна» → в цикл демона
+        self.backend.on_files_changed = self._files_changed   # 0.3.24: «Менеджер игр» закончил перенос
         self.thread = threading.Thread(target=self._run, name="cartridge-daemon", daemon=True)
         self.thread.start()
 
@@ -150,6 +151,47 @@ class Plugin:
 
     async def is_writing(self):
         return bool(self.backend.writing)
+
+    # --- 0.3.24 «Менеджер игр»: файлы игр — только по команде пользователя в этом окне (CORE_LOGIC §7)
+    async def is_moving(self):
+        return self.backend.moving()
+
+    def _files_changed(self, job):
+        _log("info", "manager move %s: %s %s", job.get("id"), job.get("state"), job.get("error") or "")
+        w = getattr(self, "wake", None)
+        if w is not None and job.get("installed"):
+            w.notify_resync()                          # одна сверка: та же игра на новом накопителе → тот же AppID
+
+    async def manager_list(self, uuid):
+        return await self._safe(self.backend.manager_list, uuid)
+
+    async def manager_move(self, uuid, rels, dst_uuid, running_appid=0):
+        r = await self._safe(self.backend.manager_move, uuid, list(rels), dst_uuid, running_appid)
+        _log("info", "manager move start: %s", r)
+        return r
+
+    async def manager_copy(self, uuid, rels, dst_uuid, running_appid=0):
+        r = await self._safe(self.backend.manager_copy, uuid, list(rels), dst_uuid, running_appid)
+        _log("info", "manager copy start: %s", r)
+        return r
+
+    async def manager_status(self):
+        return self.backend.manager_status()
+
+    async def manager_cancel(self):
+        return self.backend.manager_cancel()
+
+    async def manager_plan_delete(self, uuid, rels, running_appid=0):
+        return await self._safe(self.backend.manager_plan_delete, uuid, list(rels), running_appid)
+
+    async def manager_delete(self, token, running_appid=0):
+        r = await self._safe(self.backend.manager_delete, token, running_appid)
+        _log("info", "manager delete: %s", r)
+        if isinstance(r, dict) and r.get("ok"):
+            w = getattr(self, "wake", None)
+            if w is not None:
+                w.notify_resync()
+        return r
 
     async def record_applied(self, account, hidden, shown, via=""):
         # via: event (decky.emit дошёл) / poll (запасной опрос 10 с) / button / restore — для диагностики задержек
@@ -364,6 +406,16 @@ class Plugin:
 
     async def new_games(self, uuid):
         return await self._safe(self.backend.new_games, uuid)
+
+    async def repair_keep(self, appids):
+        """0.3.24 окно «Скрытые игры»: «Оставить скрытыми» / снятые галочки."""
+        r = await self._safe(self.backend.repair_keep, list(appids))
+        _log("info", "repair: keep=%s", r)
+        return r
+
+    async def repair_shown(self, n):
+        _log("info", "repair: shown=%d", int(n))
+        return True
 
     async def decline(self, uuid, rels):
         return await self._safe(self.backend.decline, uuid, list(rels))

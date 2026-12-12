@@ -109,7 +109,8 @@ export default function Emulators() {
     </>
   );
   return (
-    <Screen kicker={t("emu.kicker")} title={t("emu.title", { n: rows.length })} side={side} onClose={answer} auto>
+    <Screen kicker={t("emu.kicker")} title={t("emu.title", { n: rows.length })} side={side} onClose={answer} auto
+            onStep={() => { if (warn === null) return false; setPicks({ ...picks, [warn]: undefined }); setWarn(null); return true; }}>  {/* «Назад» — убрать предупреждение */}
       <Note>{rows.length ? t("emu.note") : t("emu.empty")}</Note>
       <Focusable style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {rows.map((r) => {

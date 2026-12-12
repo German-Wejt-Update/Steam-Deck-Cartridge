@@ -44,7 +44,22 @@ def candidates(backend, card, account, db=None, scan=None, cards=None):
         by_key.setdefault(folders.game_key(g["rom"]), dict(g, source="manifest"))
     sc = (scan or folders.scan_cached)(mount)
     for g in sc["games"]:
-        by_key.setdefault(folders.game_key(g["rom"]), dict(g, art={}, emulator=None, source="folder"))
+        # 0.3.24: ПК-игра — обложки с накопителя (Proton/PC/Covers/<игра>/), как у картриджа; у остальных папок их нет
+        by_key.setdefault(folders.game_key(g["rom"]), dict(g, art=g.get("art") or {} if g.get("system") == "pc" else {},
+                                                         emulator=None, source="folder"))
+    # 0.3.24, CORE_LOGIC §5 (А): в папке ПК-игры запускаем .exe, уже выбранный картриджем или рабочей плиткой любого
+    # аккаунта (и в подпапке, и в папке с 2+ .exe). Разные выборы в одной папке — не угадываем (строка в панели).
+    pc_ch, pc_conf = folders.pc_choices(mount, (m or {}).get("games", []), db["cards"].get(uuid, {}).get("games", {}))
+    for k in [k for k, g in by_key.items() if g.get("system") == "pc"]:
+        f = folders.pc_folder(by_key[k]["rom"])
+        if f is None or f in pc_conf or (f in pc_ch and pc_ch[f] != by_key[k]["rom"]):
+            del by_key[k]
+        elif by_key[k]["source"] == "manifest":
+            by_key[k] = dict(by_key[k], art=folders.pc_art(mount, f), emulator=None)   # обложки ПК — Proton/PC/Covers
+    for f, rel in sorted(pc_ch.items()):
+        if folders.game_key(rel) not in by_key:
+            by_key[folders.game_key(rel)] = {"name": f[:mf.MAX_NAME], "system": "pc", "rom": rel,
+                                             "art": folders.pc_art(mount, f), "emulator": None, "source": "folder"}
     found = {g["rom"]: g for g in by_key.values()}
     declined = {folders.game_key(r) for r in backend.settings.declined(uuid, account)}
     kw = backend._emu_kw()

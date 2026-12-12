@@ -1,28 +1,35 @@
 // Cartridge — фронтенд. Руки: получает desired от бэкенда и применяет через steam.ts; экраны по эскизам.
 import { addEventListener, callable, definePlugin, removeEventListener, routerHook, toaster } from "@decky/api";
-import { ButtonItem, DropdownItem, Navigation, PanelSection, PanelSectionRow, staticClasses, ToggleField } from "@decky/ui";
+import { ButtonItem, Focusable, Navigation, PanelSection, PanelSectionRow, staticClasses, ToggleField } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
-import { artTodo, Card, cardArt, cardsInfo, claimAdd, markCreated, forgetRemoved, getLog, getSettings, isErr, isWriting, newGames, recordArt, recordWindow, registerShortcut, releaseClaim, selected, sgdbArt, setSetting, Settings, SlotPending, slotsPending } from "./backend";
+import { artTodo, Card, cardArt, cardsInfo, claimAdd, markCreated, forgetRemoved, getLog, getSettings, isErr, isMoving, isWriting, newGames, recordArt, recordWindow, registerShortcut, releaseClaim, selected, sgdbArt, setSetting, Settings, SlotPending, slotsPending } from "./backend";
 import { applyArtTodo, applyArtwork, ArtDeps, autoAddBatch, LibraryDeps, serialize } from "./library";
-import { Drive as DriveInfo, newMemory, Offer, plan } from "./offers";
-import { changed } from "./panel";
+import { Drive as DriveInfo, newMemory, Offer, plan, planRepair } from "./offers";
+import { changed, langMenuOpened, takeLangRefocus } from "./panel";
 import { SgdbKey } from "./sgdbkey";
 import Key from "./screens/Key";
 import Help from "./screens/Help";
 import { pendingText, pulledToast, showEmpty } from "./slots";
-import { LANGUAGE_NAMES, setLanguage, SUPPORTED, t } from "./i18n";
+import { setLanguage, t } from "./i18n";
 import Make from "./screens/Make";
+import Manager from "./screens/Manager";
+import Language, { langLabel } from "./screens/Language";
 import Migrate from "./screens/Migrate";
 import Prompt from "./screens/Prompt";
+import Repair from "./screens/Repair";
+import ProgressPreview from "./screens/ProgressPreview";
+import { repairBox, repairCandidates, RepairGroup, repairKey } from "./repair";
 import Drive, { DrivePreview } from "./screens/Drive";
 import Emulators, { EmulatorsSection } from "./screens/Emulators";
-import { CartCard, CartIcon, Console, LogItem, Note, Primary, Root, ScrollGroup, Status, TitleView, WriteBusy } from "./ui";
+import { CartCard, CartIcon, Console, LogItem, Note, origin, Primary, Root, ScrollGroup, Status, TitleView, WriteBusy } from "./ui";
 import { servicesReady, sideMenuOpen } from "./steam";
 import { holdReason, loginSettled, opened, setWindowLog, showing } from "./answer";
-import { addShortcut, applyDesired, ART_TYPE, appName, currentAccount, holdRunning, inGame, markPathTried, onResume, PathFix, PathTry, pendingPathFixes, personaName, ready, removeShortcut, runningAppId, setArtwork, tileLoaded, updateShortcutPath } from "./steam";
+import { addShortcut, applyDesired, applyDesiredRecorded, ART_TYPE, appName, currentAccount, holdRunning, inGame, isHidden, markPathTried, onResume, PathFix, PathTry, pendingPathFixes, personaName, ready, removeShortcut, runningAppId, setArtwork, tileLoaded, updateShortcutPath } from "./steam";
 
-const VERSION = "0.3.23";      // = package.json (проверяет tests/ui.test.mjs)
+const VERSION = "0.3.24";      // = package.json (проверяет tests/ui.test.mjs)
 const ROUTE_MAKE = "/cartridge/make";
+const ROUTE_MANAGER = "/cartridge/manager";   // 0.3.24 «Менеджер игр»
+const ROUTE_LANG = "/cartridge/language";     // 0.3.24 выбор языка — своя страница (выпадающий список Steam ломал прокрутку)
 const ROUTE_PROMPT = "/cartridge/prompt";
 const ROUTE_MIGRATE = "/cartridge/migrate";
 const ROUTE_EMU = "/cartridge/emulators";      // 0.3.3: окно «Нет эмулятора»
@@ -31,7 +38,9 @@ const ROUTE_EMU = "/cartridge/emulators";      // 0.3.3: окно «Нет эм�
 const ROUTE_KEY = "/cartridge/key";
 const ROUTE_HELP = "/cartridge/help";      // 0.3.16: «Помощь» → «Сообщить об ошибке»
 const ROUTE_DRIVE = "/cartridge/drive";    // 0.3.18: «Внешний накопитель» — согласие перед первым использованием
-const ROUTE_DRIVE_PREVIEW = "/cartridge/drive-preview";   // 0.3.19: то же окно для снимка, без накопителя (только e2e)
+const ROUTE_DRIVE_PREVIEW = "/cartridge/drive-preview";
+const ROUTE_REPAIR = "/cartridge/repair";
+const ROUTE_PROGRESS_PREVIEW = "/cartridge/progress-preview";   // 0.3.24: окно хода для снимка (только e2e)  // 0.3.24: окно «Скрытые игры»   // 0.3.19: то же окно для снимка, без накопителя (только e2e)
 
 interface State {
   merge_remove?: number[];       // сборка 1, план №2: лишние копии, созданные плагином, — убрать
@@ -43,6 +52,7 @@ interface State {
   seq?: number;                  // 0.3.13: номер сверки бэкенда — правка пути повторяется не чаще раза на сверку
   offers?: Offer[];              // 0.3.0: «Найдены новые игры» по вставленным картам
   drives?: DriveInfo[];          // 0.3.18: внешние накопители без согласия → окно-предупреждение
+  repair?: RepairGroup[];        // 0.3.24: окно «Скрытые игры» (разовая починка причины Б)
 }
 
 const getState = callable<[], State | null>("get_state");
@@ -114,10 +124,22 @@ async function handleOffers(s: State) {
   // «Показано» — только по ответу пользователя (answer.ts); закрыл Steam — откроется снова на следующей проверке.
   // 0.3.21: «окно на экране» — проверка, что окно правда видно (answer.showing); почему ждём — в журнал
   const hold = holdReason(sideMenuOpen(), loginSettled(currentAccount(), servicesReady()), showing()) !== "";
-  for (const a of plan(s.offers, inGame(), s.observe, offerMem, s.drives, hold)) {
+  const rep = repairCandidates(s.repair, isHidden);            // 0.3.24: только правда скрытые в Steam
+  const rk = rep.length ? repairKey(s.current_account, rep) : "";
+  const acts = plan(s.offers, inGame(), s.observe, offerMem, s.drives, hold);
+  const ra = planRepair(rk, inGame(), s.observe, offerMem, hold, acts);
+  if (ra?.kind === "repair_open") {
+    repairBox.groups = rep;
+    opened(ra.key, offerMem.repair!, "repair");
+    go(ROUTE_REPAIR, "", false);
+  } else if (ra?.kind === "repair_toast") {
+    offerMem.repairToasted!.add(ra.key);
+    toaster.toast({ title: "Cartridge", duration: 6000, body: t("repair.toast") });
+  }
+  for (const a of acts) {
     if (a.kind === "drive_open") {               // 0.3.18: одно предупреждение на вставку, при любых настройках
       opened(a.key, offerMem.drives, "drive");
-      go(ROUTE_DRIVE, a.drive.uuid);
+      go(ROUTE_DRIVE, a.drive.uuid, false);
     } else if (a.kind === "auto") {
       offerMem.auto.add(a.key);
       let ok = false;
@@ -130,7 +152,7 @@ async function handleOffers(s: State) {
       }
     } else if (a.kind === "emu_open") {           // 0.3.3: вне игры — само, один раз на набор игр
       opened(a.key, offerMem.emuOpened, "emu");
-      go(ROUTE_EMU, a.offer.uuid);
+      go(ROUTE_EMU, a.offer.uuid, false);
     } else if (a.kind === "emu_toast") {          // в игре — только уведомление
       offerMem.emuToasted.add(a.key);
       const ps = a.offer.emu_prompt ?? [];
@@ -141,7 +163,7 @@ async function handleOffers(s: State) {
       toaster.toast({ title: "Cartridge", body: t("toast.new_games", { n: a.offer.count }), duration: 5000 });
     } else {
       opened(a.key, offerMem.opened, "prompt");
-      go(ROUTE_PROMPT, a.offer.uuid);
+      go(ROUTE_PROMPT, a.offer.uuid, false);
     }
   }
 }
@@ -188,12 +210,11 @@ async function onState(s: State | null, via: string) {
     }
     // 0.3.6: накопитель выдернули во время игры с него — запущенную игру не скрываем, пока она идёт; уведомление — один раз
     const hr = holdRunning(s.desired, runningAppId());
-    const r = await applyDesired(hr.desired);
+    // 0.3.24, причина Б: запись «скрыто плагином» — до просьбы к Steam (applyDesiredRecorded)
+    const sa = s.current_account;
+    await applyDesiredRecorded(hr.desired, async (h, sh) => { if (sa) await recordApplied(sa, h, sh, via); });
     const pulled = pulledToast(hr.held, pulledShown);
     if (pulled !== null) toaster.toast({ title: "Cartridge", duration: 8000, body: t("toast.pulled_in_game", { game: appName(pulled) }) });
-    if (r.ok && s.current_account && (r.hidden.length || r.shown.length)) {
-      await recordApplied(s.current_account, r.hidden, r.shown, via);
-    }
     await mergePass(s);
     await handleOffers(s);
     await artPass();
@@ -226,8 +247,9 @@ async function artPass() {
   await recordArt(r.ok, r.failed);
 }
 
-function go(route: string, uuid = "") {
+function go(route: string, uuid = "", fromPanel = true) {   // 0.3.24: false — открыл план сам (не кнопка панели)
   selected.uuid = uuid;
+  origin.panel = fromPanel;
   Navigation.CloseSideMenus();
   Navigation.Navigate(route);
 }
@@ -255,13 +277,20 @@ function statusText(): string {
   return name ? t("status.steam_ok", { account: name }) : t("status.steam_ok_noname");
 }
 
+// 0.3.24 (пункт 1): последние настройки — чтобы панель, нарисованная заново после меню «Язык», сразу имела пункт
+// «Язык» (иначе он появляется только после первого опроса бэкенда, и фокусу некуда встать).
+let lastSettings: Settings | null = null;
+const LANG_AUTO_FOCUS = { autoFocus: true } as any;   // свойство узла навигации Steam (как «Все / ничего» в Prompt)
+
 function Main() {
+  const [focusLang] = useState(() => takeLangRefocus(Date.now()));
   const [cards, setCards] = useState<Card[]>([]);
-  const [st, setSt] = useState<Settings | null>(null);
+  const [st, setSt] = useState<Settings | null>(focusLang ? lastSettings : null);
   const [state, setState] = useState<State | null>(null);
   const [msg, setMsg] = useState("");
   const [steam, setSteam] = useState({ ok: ready(), text: "" });
   const [writing, setWriting] = useState(false);
+  const [moving, setMoving] = useState(false);     // 0.3.24: идёт перенос «Менеджера игр» → «не вынимайте»
   const [log, setLog] = useState<LogItem[]>([]);
   const [pending, setPending] = useState<SlotPending[]>([]);
   const [, rerender] = useState(0);
@@ -272,11 +301,14 @@ function Main() {
   const put = <T,>(name: string, v: T, setter: (x: T) => void) => { if (changed(memo.current, name, v)) setter(v); };
   const refresh = async () => {
     put("writing", !!(await isWriting()), setWriting);
+    put("moving", !!(await isMoving()), setMoving);
     const c = await cardsInfo();
     put("cards", isErr(c) ? [] : c, setCards);
     const p = await slotsPending();
     put("pending", Array.isArray(p) ? p : [], setPending);
-    put("st", await getSettings(), setSt);
+    const s = await getSettings();
+    if (s) lastSettings = s;
+    put("st", s, setSt);
     put("state", await getState(), setState);
     const l = await getLog();
     put("log", Array.isArray(l) ? l : [], setLog);
@@ -294,7 +326,6 @@ function Main() {
     if (k === "language") { setLanguage(String(v)); rerender((x) => x + 1); }
     refresh();
   };
-  const langOptions = SUPPORTED.map((c) => ({ data: c, label: c === "steam" ? t("settings.lang_steam") : LANGUAGE_NAMES[c] }));
 
   const apiOk = steam.ok;
   // 0.3.3: «нет эмулятора» — из расчёта сверки (без отдельного сканирования карты)
@@ -306,6 +337,7 @@ function Main() {
       <ScrollGroup>
       <Status ok={apiOk}>{apiOk ? steam.text || statusText() : t("status.steam_wait")}</Status>
       {writing && <WriteBusy />}
+      {moving && <WriteBusy moving />}
       <PanelSection title={t("slot")}>
         {cards.map((c) => (
           <PanelSectionRow key={c.uuid}>
@@ -324,12 +356,22 @@ function Main() {
                 {c.manifest ? t(c.bus === "usb" ? "slot.games_drive" : "slot.games", { n: c.games_on_card }) : ""}
               </div>
             </CartCard>
+            {/* 0.3.24: ПК-игра — в корне папки два .exe и больше: не гадаем, говорим, что сделать */}
+            {(c.pc_unclear ?? []).map((n) => <div key={"pc-" + n} className="cart-pending">{t("pc.unclear", { game: n })}</div>)}
             {/* 0.3.8: всегда, пока есть что добавить, — в т.ч. после «Назад» / «Не сейчас» в окне */}
             {c.ask && <Primary><ButtonItem layout="below" onClick={() => go(ROUTE_PROMPT, c.uuid)}>{t("btn.new_games", { n: c.new_count ?? 0 })}</ButtonItem></Primary>}
             {!c.foreign && <Primary><ButtonItem layout="below" onClick={() => go(ROUTE_MAKE, c.uuid)}>{t("btn.make")}</ButtonItem></Primary>}
             </>)}
           </PanelSectionRow>
         ))}
+        {/* 0.3.24: «Менеджер игр» — после самой нижней «СДЕЛАТЬ КАРТРИДЖ», только при одобренном накопителе */}
+        {cards.some((c) => c.approved !== false) && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" onClick={() => go(ROUTE_MANAGER, cards.find((c) => c.approved !== false)!.uuid)}>
+              {t("btn.manager")}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
         {pending.map((p) => (
           <PanelSectionRow key={p.dev}>
             <div className={`cart-pending ${p.state}`}>
@@ -384,8 +426,10 @@ function Main() {
                          onChange={(v: boolean) => set("observe", v)} />
           </PanelSectionRow>
           <PanelSectionRow>
-            <DropdownItem label={t("settings.language")} rgOptions={langOptions} selectedOption={st.language}
-                          onChange={(o: { data: string }) => set("language", o.data)} />
+            <Focusable {...(focusLang ? LANG_AUTO_FOCUS : {})}>
+              <ButtonItem layout="below" label={t("settings.language")}
+                          onClick={() => { langMenuOpened(Date.now()); go(ROUTE_LANG); }}>{langLabel(st.language)}</ButtonItem>
+            </Focusable>
           </PanelSectionRow>
           <PanelSectionRow>
             <ToggleField label={t("settings.family")} description={t("settings.family_hint")} checked={st.family}
@@ -418,10 +462,24 @@ function Main() {
   );
 }
 
+// 0.3.24: страница выбора языка. Выбор — как прежний onChange выпадающего списка (setSetting + setLanguage); отметка
+// времени (langMenuOpened) — панель после возврата ставит фокус на «Язык»; lastSettings — новая панель сразу с новым языком.
+async function pickLang(code: string) {
+  await setSetting("language", code);
+  setLanguage(code);
+  if (lastSettings) lastSettings = { ...lastSettings, language: code };
+  langMenuOpened(Date.now());
+}
+const LanguageRoute = () => <Language current={lastSettings?.language ?? "steam"} onPick={pickLang} />;
+
 export default definePlugin(() => {
   getSettings().then((s) => setLanguage(s?.language ?? "steam")).catch(() => setLanguage("steam"));
   routerHook.addRoute(ROUTE_MAKE, Make);
+  routerHook.addRoute(ROUTE_MANAGER, Manager);
+  routerHook.addRoute(ROUTE_LANG, LanguageRoute);
   routerHook.addRoute(ROUTE_PROMPT, Prompt);
+  routerHook.addRoute(ROUTE_REPAIR, Repair);
+  routerHook.addRoute(ROUTE_PROGRESS_PREVIEW, ProgressPreview);
   routerHook.addRoute(ROUTE_MIGRATE, Migrate);
   routerHook.addRoute(ROUTE_EMU, Emulators);
   routerHook.addRoute(ROUTE_KEY, Key);
@@ -442,7 +500,11 @@ export default definePlugin(() => {
       clearInterval(poll);
       offResume?.();
       routerHook.removeRoute(ROUTE_MAKE);
+      routerHook.removeRoute(ROUTE_LANG);
+      routerHook.removeRoute(ROUTE_MANAGER);
       routerHook.removeRoute(ROUTE_PROMPT);
+      routerHook.removeRoute(ROUTE_REPAIR);
+      routerHook.removeRoute(ROUTE_PROGRESS_PREVIEW);
       routerHook.removeRoute(ROUTE_MIGRATE);
       routerHook.removeRoute(ROUTE_EMU);
       routerHook.removeRoute(ROUTE_KEY);
