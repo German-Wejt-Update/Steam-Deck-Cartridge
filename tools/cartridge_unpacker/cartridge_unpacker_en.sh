@@ -1,6 +1,6 @@
 #!/bin/bash
 # =================================================================
-# PROJECT: Cartridge Unpacker (v.1.0)
+# PROJECT: Cartridge Unpacker (v.1.1)
 # Optional helper for the Cartridge plugin (Steam Deck, Desktop Mode, Dolphin).
 #
 #   * "Make file system": creates the folders Cartridge reads on an external drive:
@@ -9,10 +9,12 @@
 #   * "Unpack": turns a PC game installer or archive into a ready game folder
 #     and puts it into Proton/PC/Games/<Game>/ on the drive.
 #       - zip / 7z / rar / tar  -> bsdtar (comes with SteamOS)
-#       - GOG / Inno Setup, NSIS, MSI -> silent install through Proton
+#       - GOG installers, NSIS, MSI -> silent install through Proton
 #         in a throw-away sandbox (Steam itself is not involved, nothing is
 #         added to the Steam library)
+#       - other Inno Setup (repacks etc.) -> its window opens with the path filled in
 #       - any other installer   -> its own window opens in the same sandbox
+#   * A result without the game's .exe never goes into Games (v1.1).
 #   * Tidying: extra nesting is removed, Proton's "Steam" stub is never copied,
 #     uninstallers / redist go to ~/Downloads/PC/<Game>/.
 #
@@ -25,7 +27,7 @@ export DISPLAY="${DISPLAY:-:0}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 [[ $(locale charmap 2>/dev/null) == "UTF-8" ]] || export LC_ALL=C.UTF-8
 
-VERSION="1.0"
+VERSION="1.1"
 SELF=$(realpath "${BASH_SOURCE[0]}")
 CFG="$HOME/.config/cartridge_unpacker.conf"
 CACHE="$HOME/.cache/cartridge_unpacker"
@@ -81,7 +83,9 @@ T_DONE_OF="Done"
 T_LEFT="Left"
 T_STAGE_T="Stage"
 T_KIND_ARCHIVE="Format: archive — unpacking directly"
-T_KIND_INNO="Format: Inno Setup (GOG etc.) — silent install in a sandbox"
+T_KIND_GOG="Format: GOG installer — silent install in a sandbox"
+T_KIND_INNO="Format: Inno Setup — the installer window opens, the path is already filled in"
+T_INNO_HINT="In the installer window press \"Next\" / \"Install\". Do not change the path G:\\app"
 T_KIND_NSIS="Format: NSIS — silent install in a sandbox"
 T_KIND_MSI="Format: MSI — extracting files in a sandbox"
 T_KIND_EXE="Format: unknown installer — its window will open"
@@ -94,6 +98,9 @@ T_FROM_PREFIX="The installer used its own path, taking it from the sandbox:"
 T_ALSO_PREFIX="Another new folder in the sandbox, not taken:"
 T_EXTRACT_ERR="Unpacking failed (code %s)"
 T_EMPTY="The game did not appear: the folder is empty (installation cancelled?)"
+T_INSTALLER_FAIL="The installer did not finish the game (code %s): no game .exe. Nothing was put into Games"
+T_RC_WARN="The installer returned code %s, but the game is in place — check that it starts"
+T_NO_GAME_ARCHIVE="The archive has no game .exe. Everything unpacked → Downloads/PC/%s"
 T_FLAT="Removed extra nesting:"
 T_JUNK="Helper files → Downloads/PC/%s:"
 T_LEFTOVER="Other things from the unpack folder → Downloads/PC/%s:"
@@ -227,7 +234,8 @@ detect_kind() {
         *.exe) ;;
         *) echo none; return ;;
     esac
-    if head -c 33554432 "$1" 2>/dev/null | grep -a -q -m1 -e "Inno Setup"; then echo inno
+    if head -c 33554432 "$1" 2>/dev/null | grep -a -q -m1 -e "Inno Setup"; then
+        if head -c 33554432 "$1" 2>/dev/null | grep -a -q -m1 -i -e "gog.com" -e "GOG Galaxy" -e "GOG Ltd"; then echo gog; else echo inno; fi
     elif head -c 33554432 "$1" 2>/dev/null | grep -a -q -m1 -e "NullsoftInst" -e "Nullsoft Install System"; then echo nsis
     else echo exe; fi
 }
@@ -261,6 +269,7 @@ find_proton() {
 wineserver_bin() {
     local d; d=$(dirname "$PBIN")
     for w in "$d/files/bin/wineserver" "$d/dist/bin/wineserver"; do [ -x "$w" ] && { echo "$w"; return; }; done
+    find "$d" -maxdepth 4 -name wineserver -type f -executable 2>/dev/null | head -n 1
 }
 
 # =================================================================
@@ -662,7 +671,7 @@ clear
 INFO=$((HDR_ROWS + 1))
 printf '\033[%d;1H%s%s%s\n' "$INFO" "$B" "$LINE" "$NC"
 printf '  %s%s%s %s%s%.*s%s\n' "$B" "$BLD" "$T_TARGET" "$NC" "$G$BLD" "$LW" "$NAME" "$NC"
-case "$KIND" in archive) KL="zip/7z/rar/tar" ;; inno) KL="Inno Setup" ;; nsis) KL="NSIS" ;; msi) KL="MSI" ;; *) KL="exe" ;; esac
+case "$KIND" in archive) KL="zip/7z/rar/tar" ;; gog) KL="GOG (Inno Setup)" ;; inno) KL="Inno Setup" ;; nsis) KL="NSIS" ;; msi) KL="MSI" ;; *) KL="exe" ;; esac
 printf '  %s%s%s%s   %.*s %s· %s%s\n' "$B" "$BLD" "$T_FROM" "$NC" "$LW" "$(basename "$SRC")" "$DIM" "$KL" "$NC"
 printf '  %s%s%s%s %.*s\n' "$B" "$BLD" "$T_PATH" "$NC" "$LW" "$GAMES/$NAME"
 printf '%s%s%s\n' "$B" "$LINE" "$NC"
@@ -699,7 +708,8 @@ fail() { log "$R" "✖" "$1"; finish fail; exit 1; }
 # =================================================================
 case "$KIND" in
     archive) log "$G" "✔" "$T_KIND_ARCHIVE" ;;
-    inno)    log "$G" "✔" "$T_KIND_INNO" ;;
+    gog)     log "$G" "✔" "$T_KIND_GOG" ;;
+    inno)    log "$Y" "▲" "$T_KIND_INNO" ;;
     nsis)    log "$G" "✔" "$T_KIND_NSIS" ;;
     msi)     log "$G" "✔" "$T_KIND_MSI" ;;
     exe)     log "$Y" "▲" "$T_KIND_EXE" ;;
@@ -715,7 +725,11 @@ else
     find_proton || { msg_error "$T_NO_PROTON"; fail "$T_NO_PROTON"; }
     log "$G" "✔" "$T_PROTON ${W}${PNAME}${NC}"
     base=$(basename "${SRC%.*}")
-    PARTS=$(find "$(dirname "$SRC")" -maxdepth 1 -type f \( -name "$(basename "$SRC")" -o -iname "$base-*.bin" -o -iname "$base.bin" \) -printf '%s\n' 2>/dev/null | awk '{s+=$1} END{printf "%d", s}')
+    if [ "$(realpath "$(dirname "$SRC")")" != "$(realpath "$DL")" ] && [ "$(dirname "$SRC")" != "$HOME" ]; then
+        PARTS=$(du -sb "$(dirname "$SRC")" 2>/dev/null | cut -f1)          # installer has its own folder (data files beside it)
+    else
+        PARTS=$(find "$(dirname "$SRC")" -maxdepth 1 -type f \( -name "$(basename "$SRC")" -o -iname "$base-*.bin" -o -iname "$base.bin" \) -printf '%s\n' 2>/dev/null | awk '{s+=$1} END{printf "%d", s}')
+    fi
     EST=$(( ${PARTS:-0} * 22 / 10 ))
 fi
 FREE=$(df --output=avail -B1 "$GAMES" 2>/dev/null | tail -n 1 | tr -d ' ')
@@ -748,7 +762,9 @@ else
     log "$G" "✔" "$T_SANDBOX"
     WSRC="Z:${SRC//\//\\}"
     case "$KIND" in
-        inno) "$PBIN" run "$SRC" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
+        gog)  "$PBIN" run "$SRC" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
+        inno) log "$Y" "▲" "$T_INNO_HINT"
+              "$PBIN" run "$SRC" /SP- /NOICONS /NORESTART "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
         nsis) "$PBIN" run "$SRC" /S "/D=G:\\app" >/dev/null 2>&1; rc=$? ;;
         msi)  "$PBIN" run msiexec /a "$WSRC" /qn "TARGETDIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
         exe)  log "$Y" "▲" "$T_EXE_HINT"
@@ -817,6 +833,19 @@ else
     if [ -n "$inner" ] && [ "$KIND" == archive ]; then log "$Y" "▲" "$(printf "$T_INNER_SETUP" "${W}$inner${NC}")"
     elif [ -n "$deep" ]; then log "$Y" "▲" "$(printf "$T_EXE_DEEP" "${W}$deep${NC}")"
     else log "$Y" "▲" "$T_EXE_NONE"; fi
+fi
+HAVE_GAME=0
+{ [ ${#EXES[@]} -gt 0 ] || [ -n "$deep" ]; } && HAVE_GAME=1
+if [ "$HAVE_GAME" = 0 ]; then
+    if [ "$KIND" == archive ]; then                 # keep what was unpacked, but not in Games
+        mkdir -p "$EXTRAS"
+        find "$ROOT" -mindepth 1 -maxdepth 1 -exec mv -f {} "$EXTRAS/" \; 2>/dev/null
+        fail "$(printf "$T_NO_GAME_ARCHIVE" "$NAME")"
+    fi
+    fail "$(printf "$T_INSTALLER_FAIL" "${rc:-?}")"   # half-installed game: own unpack folder is removed
+fi
+if [ "$KIND" != archive ] && [ "${rc:-0}" != 0 ] && ! { [ "$KIND" == msi ] && [ "$rc" == 3010 ]; }; then
+    log "$Y" "▲" "$(printf "$T_RC_WARN" "$rc")"
 fi
 
 # =================================================================
