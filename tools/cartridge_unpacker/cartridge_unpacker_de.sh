@@ -1,6 +1,6 @@
 #!/bin/bash
 # =================================================================
-# PROJECT: Cartridge Unpacker (v.1.2)
+# PROJECT: Cartridge Unpacker (v.1.3)
 # Optional helper for the Cartridge plugin (Steam Deck, Desktop Mode, Dolphin).
 #
 #   * "Make file system": creates the folders Cartridge reads on an external drive:
@@ -27,7 +27,7 @@ export DISPLAY="${DISPLAY:-:0}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 [[ $(locale charmap 2>/dev/null) == "UTF-8" ]] || export LC_ALL=C.UTF-8
 
-VERSION="1.2"
+VERSION="1.3"
 SELF=$(realpath "${BASH_SOURCE[0]}")
 CFG="$HOME/.config/cartridge_unpacker.conf"
 CACHE="$HOME/.cache/cartridge_unpacker"
@@ -402,7 +402,12 @@ STAGE="$STAGE_BASE/unpack.$$"
 DL=$(xdg-user-dir DOWNLOAD 2>/dev/null); { [ -n "$DL" ] && [ "$DL" != "$HOME" ]; } || DL="$HOME/Downloads"
 EXTRAS="$DL/PC/$NAME"
 PFX=""; PBIN=""; PNAME=""
-LOG="$CACHE/last.log"; : > "$LOG"
+LOG="$CACHE/last.log"
+[ -f "$CACHE/last.1.log" ] && mv -f "$CACHE/last.1.log" "$CACHE/last.2.log"     # keep the 3 latest runs
+[ -f "$LOG" ] && mv -f "$LOG" "$CACHE/last.1.log"
+: > "$LOG"
+dlog() { printf '%(%H:%M:%S)T   · %s\n' -1 "$*" >> "$LOG"; }            # details for the log file only
+dlog "v$VERSION src=$SRC kind=$KIND games=$GAMES name=$NAME stage=$STAGE"
 
 # =================================================================
 # STATE, CLEANUP
@@ -702,7 +707,13 @@ finish() {                                    # $1 = ok|fail
         IFS= read -rs _k
     fi
 }
-fail() { log "$R" "✖" "$1"; finish fail; exit 1; }
+fail() {
+    log "$R" "✖" "$1"
+    dlog "stage: $(find "$STAGE" -mindepth 1 -maxdepth 2 2>/dev/null | head -n 15 | sed "s#^$STAGE/##" | tr '\n' '|')"
+    dlog "games: $(find "$GAMES" -mindepth 1 -maxdepth 1 -printf '%f|' 2>/dev/null)"
+    [ -n "$PFX" ] && [ -f "$PFX/before.txt" ] && dlog "sandbox new: $(snap 2>/dev/null | comm -13 "$PFX/before.txt" - | head -n 10 | sed "s#^$PFX/pfx/drive_c/##" | tr '\n' '|')"
+    finish fail; exit 1
+}
 
 # =================================================================
 # STAGE 1 - DETECT
@@ -763,6 +774,7 @@ else
     find "$GAMES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort > "$PFX/games_before.txt"
     log "$G" "✔" "$T_SANDBOX"
     WSRC="Z:${SRC//\//\\}"
+    T_RUN=$SECONDS
     case "$KIND" in
         gog)  "$PBIN" run "$SRC" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
         inno) log "$Y" "▲" "$T_INNO_HINT"
@@ -772,7 +784,10 @@ else
         exe)  log "$Y" "▲" "$T_EXE_HINT"
               "$PBIN" run "$SRC" >/dev/null 2>&1; rc=$? ;;
     esac
-    WS=$(wineserver_bin); [ -n "$WS" ] && WINEPREFIX="$PFX/pfx" "$WS" -w 2>/dev/null
+    dlog "installer returned rc=$rc after $((SECONDS - T_RUN))s; proton=$PBIN"
+    WS=$(wineserver_bin); dlog "wineserver=${WS:-none}"
+    [ -n "$WS" ] && WINEPREFIX="$PFX/pfx" "$WS" -w 2>/dev/null
+    dlog "all sandbox processes ended after $((SECONDS - T_RUN))s; files in G:\\=$(find "$STAGE" -mindepth 1 2>/dev/null | wc -l)"
     log "$G" "✔" "$(printf "$T_INSTALLER_DONE" "$rc")"
     rm -f "$PFX/pfx/dosdevices/g:"
     # the installer may have ignored G:\app and used its own path: take new folders from the sandbox
@@ -805,6 +820,7 @@ else
         done < <(comm -13 "$PFX/games_before.txt" <(find "$GAMES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort))
         if [ -n "$best" ]; then
             log "$Y" "▲" "$T_FROM_GAMES ${W}$best${NC}"
+            dlog "games before: $(tr '\n' '|' < "$PFX/games_before.txt")"
             mv "$GAMES/$best" "$STAGE/app" 2>>"$LOG" || cp -a "$GAMES/$best" "$STAGE/app" 2>>"$LOG"
         fi
     fi
