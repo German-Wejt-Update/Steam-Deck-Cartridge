@@ -1,4 +1,4 @@
-Cartridge Unpacker v1.3 — optional helper for the Cartridge plugin (Steam Deck, Desktop Mode)
+Cartridge Unpacker v1.4 — optional helper for the Cartridge plugin (Steam Deck, Desktop Mode)
 
 RU: Положите ОДИН файл в /home/deck/.local/bin (скрытая папка: Ctrl+H в Dolphin)
     cartridge_unpacker.sh — русский, _en — English, _de — Deutsch.

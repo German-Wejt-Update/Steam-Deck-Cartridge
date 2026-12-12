@@ -1,6 +1,6 @@
 #!/bin/bash
 # =================================================================
-# PROJECT: Cartridge Unpacker (v.1.3)
+# PROJECT: Cartridge Unpacker (v.1.4)
 # Optional helper for the Cartridge plugin (Steam Deck, Desktop Mode, Dolphin).
 #
 #   * "Make file system": creates the folders Cartridge reads on an external drive:
@@ -27,7 +27,7 @@ export DISPLAY="${DISPLAY:-:0}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 [[ $(locale charmap 2>/dev/null) == "UTF-8" ]] || export LC_ALL=C.UTF-8
 
-VERSION="1.3"
+VERSION="1.4"
 SELF=$(realpath "${BASH_SOURCE[0]}")
 CFG="$HOME/.config/cartridge_unpacker.conf"
 CACHE="$HOME/.cache/cartridge_unpacker"
@@ -94,6 +94,7 @@ T_PROTON="Engine:"
 T_SPACE_OK="Space: %s free, ≈ %s needed"
 T_SANDBOX="Sandbox ready, Steam is not involved"
 T_INSTALLER_DONE="Installer finished (code %s)"
+T_WAIT_INSTALLER="The installer is still working (it restarted itself) — waiting for it to finish..."
 T_FROM_PREFIX="The installer used its own path, taking it from the sandbox:"
 T_ALSO_PREFIX="Another new folder in the sandbox, not taken:"
 T_EXTRACT_ERR="Unpacking failed (code %s)"
@@ -761,12 +762,23 @@ if [ "$KIND" == archive ]; then
     [ $rc -ne 0 ] && fail "$(printf "$T_EXTRACT_ERR" "$rc")"
 else
     PFX=$(mktemp -d "$CACHE/pfx.XXXXXX")
-    export STEAM_COMPAT_DATA_PATH="$PFX"
-    export STEAM_COMPAT_CLIENT_INSTALL_PATH="$HOME/.local/share/Steam"
-    [ -d "$STEAM_COMPAT_CLIENT_INSTALL_PATH" ] || export STEAM_COMPAT_CLIENT_INSTALL_PATH="$HOME/.steam/root"
-    export WINEDLLOVERRIDES="winemenubuilder.exe=d"
-    export WINEDEBUG=-all
-    "$PBIN" run cmd /c exit >/dev/null 2>&1          # create the sandbox
+    SCIP="$HOME/.local/share/Steam"; [ -d "$SCIP" ] || SCIP="$HOME/.steam/root"
+    # the sandbox variables go only to Proton, not to this script: that is how its processes are recognised below
+    prun() { STEAM_COMPAT_DATA_PATH="$PFX" STEAM_COMPAT_CLIENT_INSTALL_PATH="$SCIP" WINEDLLOVERRIDES="winemenubuilder.exe=d" WINEDEBUG=-all "$PBIN" run "$@"; }
+    sandbox_pids() {                          # every process of this sandbox (it carries the sandbox path in its environment)
+        grep -l -a -F "STEAM_COMPAT_DATA_PATH=$PFX" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3
+        grep -l -F "$PFX/pfx" /proc/[0-9]*/maps 2>/dev/null | cut -d/ -f3
+    }
+    wait_sandbox() {                          # the installer may relaunch itself and return early: wait for all of it
+        local first=1 n
+        while :; do
+            n=$(sandbox_pids | sort -u | grep -v -x -e "$$" -e "${TPID:-0}" | wc -l)
+            [ "$n" -eq 0 ] && break
+            [ $first = 1 ] && { log "$DIM" "·" "$T_WAIT_INSTALLER"; first=0; }
+            sleep 1
+        done
+    }
+    prun cmd /c exit >/dev/null 2>&1          # create the sandbox
     D_C="$PFX/pfx/drive_c"
     snap() { find "$D_C" -mindepth 1 -maxdepth 3 -type d -not -path "$D_C/windows*" -not -path "$D_C/users*" 2>/dev/null | sort; }
     snap > "$PFX/before.txt"
@@ -776,17 +788,18 @@ else
     WSRC="Z:${SRC//\//\\}"
     T_RUN=$SECONDS
     case "$KIND" in
-        gog)  "$PBIN" run "$SRC" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
+        gog)  prun "$SRC" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
         inno) log "$Y" "▲" "$T_INNO_HINT"
-              "$PBIN" run "$SRC" /SP- /NOICONS /NORESTART "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
-        nsis) "$PBIN" run "$SRC" /S "/D=G:\\app" >/dev/null 2>&1; rc=$? ;;
-        msi)  "$PBIN" run msiexec /a "$WSRC" /qn "TARGETDIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
+              prun "$SRC" /SP- /NOICONS /NORESTART "/DIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
+        nsis) prun "$SRC" /S "/D=G:\\app" >/dev/null 2>&1; rc=$? ;;
+        msi)  prun msiexec /a "$WSRC" /qn "TARGETDIR=G:\\app" >/dev/null 2>&1; rc=$? ;;
         exe)  log "$Y" "▲" "$T_EXE_HINT"
-              "$PBIN" run "$SRC" >/dev/null 2>&1; rc=$? ;;
+              prun "$SRC" >/dev/null 2>&1; rc=$? ;;
     esac
     dlog "installer returned rc=$rc after $((SECONDS - T_RUN))s; proton=$PBIN"
     WS=$(wineserver_bin); dlog "wineserver=${WS:-none}"
     [ -n "$WS" ] && WINEPREFIX="$PFX/pfx" "$WS" -w 2>/dev/null
+    wait_sandbox
     dlog "all sandbox processes ended after $((SECONDS - T_RUN))s; files in G:\\=$(find "$STAGE" -mindepth 1 2>/dev/null | wc -l)"
     log "$G" "✔" "$(printf "$T_INSTALLER_DONE" "$rc")"
     rm -f "$PFX/pfx/dosdevices/g:"
