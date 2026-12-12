@@ -30,17 +30,20 @@ https://github.com/user-attachments/assets/21672671-ad0d-4616-ac0a-8786f4328af3
 > - **Hot-swap of non-Steam games:** pull the card out — its games hide; put it back — they return.
 > - **No Steam ROM Manager:** emulator games show up by themselves and start right away.
 > - **Family mode:** one copy of the games — for every Steam account on the Deck.
+> - **PC games too:** drop a ready game folder into `Proton/PC/Games` — it hides and shows with the card like any other game.
+> - **Game Manager:** move, copy and delete games between cards and drives right in Game Mode.
 > - **Easy to share a card:** on another Deck with Cartridge its games appear by themselves, with covers.
 
 ### What it does
 - **Hot-swap:** pull the card out and its games hide; put it back and they return. No "eject" button — just take the card out.
 - **SD cards and USB drives:** flash drives and SSDs work exactly like an SD card. Each new drive is approved once, so your own files on it stay safe.
-- **Any non-Steam games:** emulator games in the EmuDeck folder layout are found automatically and launched without Steam ROM Manager. PC game ports work too: add a port to Steam once as a non-Steam game, and from then on it hides and shows with the card.
+- **Any non-Steam games:** emulator games in the EmuDeck folder layout are found automatically and launched without Steam ROM Manager. **PC games** too: put each ready game into its own folder in `Proton/PC/Games/` — the plugin finds it, adds it with Proton Experimental and hides and shows it with the card.
+- **Game Manager:** move games between a card and a USB drive, copy them (for example onto a friend's flash drive) or delete them — with checksum verification and a progress window.
 - **New games:** insert a card with new games and the plugin offers to add them. You pick which ones.
-- **Make cartridge:** write the game list and covers onto a card, and it brings its emulator games — with covers — to another Steam Deck.
+- **Make cartridge:** write the game list and covers onto a card, and it brings its games — emulator and PC — with covers to another Steam Deck.
 - **Covers:** missing covers come from the card or from SteamGridDB. Covers you set yourself are never replaced.
 - **13 languages** and full gamepad control.
-- **Safe for SteamOS updates:** no root, doesn't touch the system core, never deletes, moves or renames your files.
+- **Safe for SteamOS updates:** no root, doesn't touch the system core. Your game files are touched **only when you ask for it in Game Manager** (move, copy, delete) — never on its own.
 
 ### 👪 Family mode
 One Deck, several Steam accounts? Turn on **Family mode**, and games from cards and drives show up for **every account on the Deck** — add them once, and the kids' account, yours and your partner's all see them while the card is in. When it's off (the default), each account adds games for itself.
@@ -68,7 +71,7 @@ No browser on the Deck? In step 4 use **Install Plugin From URL** instead and en
 To update, install the new `Cartridge.zip` the same way. Your settings and games stay.
 
 ### 📁 Where to put the games
-Cartridge looks for games in the **same folders as EmuDeck**: `Emulation/roms/<system>/` in the root of the card or drive. An SD card prepared by EmuDeck already has them.
+Cartridge looks for emulator games in the **same folders as EmuDeck**: `Emulation/roms/<system>/` in the root of the card or drive. An SD card prepared by EmuDeck already has them. PC games have their own folder — see [PC games](#-pc-games) below.
 
 ```text
 <card or drive>/
@@ -87,21 +90,48 @@ Cartridge looks for games in the **same folders as EmuDeck**: `Emulation/roms/<s
 - A game can sit in its own subfolder (up to two levels deep). `Game.cue` + `Game.bin` is one game; for several discs use an `.m3u`. PS3 games are folders with `PS3_GAME/USRDIR/EBOOT.BIN`.
 - The game name comes from the file name; tags like `(USA)` or `[v1.2]` are dropped. Folders such as `media`, `bios`, `saves` and Switch updates/DLC are ignored.
 - **Emulators and BIOS stay on the Deck** (for example, installed with EmuDeck) — only the games go on the card.
-- **PC ports:** add the game's launcher from the card to Steam as a non-Steam game ("Add a Non-Steam Game" in Desktop Mode). Cartridge then hides and shows it together with the card.
 
 > [!NOTE]
 > Don't add emulator game files to Steam by hand as non-Steam games — Steam would try to run the file itself instead of the emulator. Just copy them into `Emulation/roms/<system>/` and Cartridge will offer to add them.
 
-<details>
-<summary><b>Why emulator games are automatic and PC ports are not</b></summary>
+### 🖥 PC games
+Ready PC games (already installed, not installers) go into their own folders on the same card or drive:
 
-An emulator game has a "player" — the emulator. Cartridge knows which emulator opens PS2, GBA and other files, so it finds such games in `Emulation/roms` and creates the Steam shortcut with the right emulator by itself. A PC game is its own player: it starts from its own `.exe` through Proton, and the plugin can't safely guess which file in the folder is the real game and which is an installer or a tool. Instead of guessing and cluttering your library with junk shortcuts, it lets you show Steam once what to launch — and from then on manages that game together with the card. The same rule runs through the whole plugin: do by itself only what it's sure about.
+```text
+<card or drive>/
+└── Proton/
+    └── PC/
+        ├── Games/
+        │   └── My Game/      My Game.exe + the game's files
+        └── Covers/
+            └── My Game/      grid_p.png  grid.png  hero.png  logo.png
+```
+
+- One folder per game. Leave **exactly one launching `.exe`** in the root of the game folder — Cartridge finds it, adds the game with **Proton Experimental** and hides and shows it with the card, in family mode too.
+- Helper programs (uninstallers, crash handlers, redistributables, Proton's `steam.exe`) are recognised and never taken for the game. If the root holds two or more real `.exe`, the plugin doesn't guess — the panel shows "unclear what to launch".
+- The game's `.exe` sits in a subfolder? Add it to Steam once as a non-Steam game ("Add a Non-Steam Game" in Desktop Mode). Cartridge remembers that choice, gives it to the other accounts and writes it into the cartridge.
+- Covers: put your own into `Proton/PC/Covers/<game folder>/`; missing ones come from SteamGridDB. **Make cartridge** saves PC games and their covers too.
+- Need a ready folder from an installer? See [Cartridge Unpacker](#-optional-helper-cartridge-unpacker).
+
+<details>
+<summary><b>Why exactly one .exe in the root</b></summary>
+
+An emulator game has a "player" — the emulator, and Cartridge knows which one opens PS2, GBA and other files. A PC game is its own player: it starts from its own `.exe` through Proton, and a game folder often also holds an uninstaller, a launcher and other tools. Instead of guessing and cluttering your library with junk shortcuts, the plugin follows a simple rule: one launching `.exe` in the root — or you show Steam once which file to launch. The same rule runs through the whole plugin: do by itself only what it's sure about.
 
 </details>
 
+### 🗂 Game Manager
+**Game Manager** (the button under **Make cartridge**) moves games between a card and a USB drive, copies them — for example onto a friend's flash drive — and deletes them.
+- Choose **From** and **To**, tick the games (emulator games and PC games are listed separately), then **MOVE** · **COPY** · Cancel · **DELETE**.
+- Every file is copied and checked by its checksum (sha256) first; on **Move** the source is removed only after that. **Copy** keeps the source and adds only the copied games to the cartridge on the target drive. Missing folders are created by themselves.
+- A game that's already on the target drive is marked "already on the drive" — nothing is ever written over it.
+- **Delete** asks once more, with **NO** selected.
+- A small window with a Steam Deck shows the progress. Don't pull the drives out while it runs.
+- This is the only place where Cartridge touches your game files — and only when you press the button.
+
 **Adding games to a USB drive:**
 1. Format the drive in Steam (**Settings → Storage**). SteamOS formats it as ext4 — Windows can't open it, so copy the games on the Deck itself.
-2. In Desktop Mode, open the drive in the Dolphin file manager, create `Emulation/roms/<system>` and copy the games there.
+2. In Desktop Mode, open the drive in the Dolphin file manager, create `Emulation/roms/<system>` (or `Proton/PC/Games` for PC games) and copy the games there. Or move them from the SD card in **Game Manager**.
 3. Back in Game Mode, insert the drive: approve it once (**USE AS CARTRIDGE**), then choose the games in **Cartridge found**. If the drive is already in, the plugin notices new files by itself — or press **Check now**.
 
 ### 💾 Saves
@@ -201,7 +231,18 @@ The key is stored only on your Deck and never goes to the log or onto a card.
 
 If Cartridge finds games hidden earlier (for example, by the old Cartridge script), it shows **FIRST RUN · PLAYER 1 READY**: **TRUST ALL CARD GAMES**, **Choose one by one**, or **Keep as is**. Other hidden games are left untouched.
 
+#### 7. Hidden games
+
+Older versions could leave a game hidden although its drive is inserted. Cartridge finds such games once and shows **HIDDEN GAMES**: tick the ones to show → **SHOW CHECKED**, or **Keep hidden** for games you hid yourself. The answer is remembered — it doesn't ask again.
+
 </details>
+
+### 🧰 Optional helper: Cartridge Unpacker
+A separate script for Desktop Mode, not part of the plugin. Right-click in Dolphin:
+- **Make file system** on a drive — creates `Proton/PC/Games`, `Proton/PC/Covers` and the `Emulation/roms/<system>` folders you tick. Only folders; nothing is formatted.
+- **Unpack** on a PC game installer or archive — installs it in a throw-away Proton sandbox (Steam isn't involved, nothing is added to the library) and puts the ready game folder into `Proton/PC/Games/<Game>/`, tidied up: one launching `.exe` in the root, uninstallers and redistributables moved to `Downloads/PC/<Game>/`.
+- Tested with Inno Setup installers; GOG installers (silent install), NSIS, MSI and zip / 7z / rar archives are supported.
+- Install: put `cartridge_unpacker.sh` (English: `cartridge_unpacker_en.sh`, German: `cartridge_unpacker_de.sh`) into `/home/deck/.local/bin` and double-click it. Download: [tools/cartridge_unpacker](tools/cartridge_unpacker).
 
 ### Good to know
 > [!TIP]
@@ -231,17 +272,20 @@ https://github.com/user-attachments/assets/006b7781-438f-42df-a9e6-a5409aea8e56
 > - **Горячая замена сторонних игр (не Steam-игр):** вынул карту — игры скрылись, вставил — вернулись.
 > - **Без Steam ROM Manager:** игры эмуляторов появляются сами и сразу запускаются.
 > - **Семейный режим:** одна копия игр — для всех аккаунтов Steam на Деке.
+> - **И игры для ПК:** положите готовую папку игры в `Proton/PC/Games` — она скрывается и появляется вместе с картой, как любая другая игра.
+> - **Менеджер игр:** переносите, копируйте и удаляйте игры между картами и накопителями прямо в игровом режиме.
 > - **Картой легко поделиться:** на другом Деке с Cartridge игры появятся сами, с обложками.
 
 ### Что умеет
 - **Горячая замена:** вынимаете карту — её игры скрываются; вставляете — возвращаются. Никаких кнопок «извлечь», просто достаёте карту.
 - **SD-карты и USB-накопители:** флешки и SSD работают точно так же, как SD-карта. Каждый новый накопитель разрешается один раз, поэтому ваши файлы на нём в безопасности.
-- **Любые сторонние игры:** игры эмуляторов в папках EmuDeck плагин находит сам и запускает без Steam ROM Manager. Порты игр для ПК тоже работают: один раз добавьте порт в Steam как стороннюю игру, и дальше он скрывается и появляется вместе с картой.
+- **Любые сторонние игры:** игры эмуляторов в папках EmuDeck плагин находит сам и запускает без Steam ROM Manager. **Игры для ПК** тоже: положите каждую готовую игру в свою папку в `Proton/PC/Games/` — плагин найдёт её, добавит с Proton Experimental и будет скрывать и показывать вместе с картой.
+- **Менеджер игр:** переносите игры между SD-картой и USB-накопителем, копируйте их (например, на флешку друга) или удаляйте — со сверкой контрольных сумм и окном хода.
 - **Новые игры:** вставили карту с новыми играми — плагин предложит их добавить. Какие именно — выбираете вы.
-- **Сделать картридж:** записывает на карту список игр и обложки, и карта приносит свои игры эмуляторов вместе с обложками на другой Steam Deck.
+- **Сделать картридж:** записывает на карту список игр и обложки, и карта приносит свои игры — и эмуляторов, и для ПК — вместе с обложками на другой Steam Deck.
 - **Обложки:** недостающие берутся с карты или со SteamGridDB. Обложки, которые вы поставили сами, никогда не заменяются.
 - **13 языков** и полное управление с геймпада.
-- **Не боится обновлений SteamOS:** без root, не трогает ядро системы, никогда не удаляет, не перемещает и не переименовывает ваши файлы.
+- **Не боится обновлений SteamOS:** без root, не трогает ядро системы. Файлы игр плагин трогает **только по вашей команде в «Менеджере игр»** (перенос, копирование, удаление) — и никогда сам.
 
 ### 👪 Семейный режим
 Один Дек, несколько аккаунтов Steam? Включите **семейный режим** — и игры с карт и накопителей появятся **у всех аккаунтов на Деке**: добавили один раз, и аккаунт детей, ваш и второй половинки видят их, пока карта вставлена. Когда он выключен (по умолчанию), каждый аккаунт добавляет игры сам.
@@ -269,7 +313,7 @@ Cartridge запускается с **включённым «Наблюдени�
 Обновление — так же, новым `Cartridge.zip`. Настройки и игры сохраняются.
 
 ### 📁 Куда класть игры
-Cartridge ищет игры **в тех же папках, что и EmuDeck**: `Emulation/roms/<система>/` в корне карты или накопителя. На SD-карте, подготовленной EmuDeck, они уже есть.
+Cartridge ищет игры эмуляторов **в тех же папках, что и EmuDeck**: `Emulation/roms/<система>/` в корне карты или накопителя. На SD-карте, подготовленной EmuDeck, они уже есть. У игр для ПК своя папка — см. [Игры для ПК](#-игры-для-пк) ниже.
 
 ```text
 <карта или накопитель>/
@@ -288,21 +332,48 @@ Cartridge ищет игры **в тех же папках, что и EmuDeck**: 
 - Игра может лежать в своей подпапке (до двух уровней вглубь). `Игра.cue` + `Игра.bin` — одна игра; для нескольких дисков используйте `.m3u`. Игры PS3 — это папки с `PS3_GAME/USRDIR/EBOOT.BIN`.
 - Название берётся из имени файла; метки вида `(USA)` или `[v1.2]` убираются. Папки `media`, `bios`, `saves` и обновления/DLC для Switch пропускаются.
 - **Эмуляторы и BIOS остаются на Деке** (например, установленные через EmuDeck) — на карту кладутся только игры.
-- **Порты игр для ПК:** добавьте запускающий файл игры с карты в Steam как стороннюю игру («Добавить стороннюю игру» в режиме рабочего стола). Дальше Cartridge скрывает и показывает её вместе с картой.
 
 > [!NOTE]
 > Не добавляйте файлы эмуляторных игр в Steam вручную как сторонние игры — Steam попытается запустить сам файл, а не эмулятор. Просто скопируйте их в `Emulation/roms/<система>/`, и Cartridge сам предложит их добавить.
 
-<details>
-<summary><b>Почему игры эмуляторов добавляются сами, а порты для ПК — нет</b></summary>
+### 🖥 Игры для ПК
+Готовые игры для ПК (уже установленные, а не установщики) лежат в своих папках на той же карте или накопителе:
 
-У эмуляторной игры есть «проигрыватель» — эмулятор. Cartridge знает, какой эмулятор открывает файлы PS2, GBA и других систем, поэтому сам находит такие игры в `Emulation/roms` и сам создаёт ярлык Steam с нужным эмулятором. ПК-игра сама себе проигрыватель: она запускается своим `.exe` через Proton, и плагин не может безопасно угадать, какой файл в папке — настоящая игра, а какой — установщик или служебная программа. Вместо того чтобы гадать и засорять библиотеку мусорными ярлыками, он даёт вам один раз показать Steam, что запускать, — и дальше ведёт эту игру вместе с картой. Это общее правило всего плагина: сам он делает только то, в чём уверен.
+```text
+<карта или накопитель>/
+└── Proton/
+    └── PC/
+        ├── Games/
+        │   └── My Game/      My Game.exe + файлы игры
+        └── Covers/
+            └── My Game/      grid_p.png  grid.png  hero.png  logo.png
+```
+
+- Одна папка — одна игра. Оставьте в корне папки игры **ровно один запускающий `.exe`** — Cartridge найдёт его, добавит игру с **Proton Experimental** и будет скрывать и показывать её вместе с картой, в семейном режиме тоже.
+- Служебные программы (деинсталляторы, обработчики сбоев, установщики библиотек, `steam.exe` от Proton) плагин узнаёт и никогда не принимает за игру. Если в корне два настоящих `.exe` или больше, плагин не угадывает — в панели будет строка «непонятно, что запускать».
+- `.exe` игры лежит в подпапке? Один раз добавьте его в Steam как стороннюю игру («Добавить стороннюю игру» в режиме рабочего стола). Cartridge запомнит этот выбор, передаст его другим аккаунтам и запишет в картридж.
+- Обложки: свои кладите в `Proton/PC/Covers/<папка игры>/`, недостающие придут со SteamGridDB. **«Сделать картридж»** сохраняет и игры для ПК, и их обложки.
+- Нужна готовая папка из установщика? См. [Cartridge Unpacker](#-необязательный-помощник-cartridge-unpacker).
+
+<details>
+<summary><b>Почему в корне ровно один .exe</b></summary>
+
+У эмуляторной игры есть «проигрыватель» — эмулятор, и Cartridge знает, какой из них открывает файлы PS2, GBA и других систем. ПК-игра сама себе проигрыватель: она запускается своим `.exe` через Proton, а в папке игры часто лежат ещё деинсталлятор, лаунчер и другие программы. Вместо того чтобы гадать и засорять библиотеку мусорными ярлыками, плагин следует простому правилу: один запускающий `.exe` в корне — или вы один раз показываете Steam, какой файл запускать. Это общее правило всего плагина: сам он делает только то, в чём уверен.
 
 </details>
 
+### 🗂 Менеджер игр
+**«Менеджер игр»** (кнопка под **«Сделать картридж»**) переносит игры между SD-картой и USB-накопителем, копирует их — например, на флешку друга — и удаляет.
+- Выберите **«Откуда»** и **«Куда»**, отметьте игры (игры эмуляторов и игры для ПК — в отдельных списках), затем **ПЕРЕНЕСТИ** · **КОПИРОВАТЬ** · Отмена · **УДАЛИТЬ**.
+- Каждый файл сначала копируется и сверяется по контрольной сумме (sha256); при **переносе** исходник удаляется только после этого. **Копирование** оставляет исходник и дописывает в картридж на целевом накопителе только скопированные игры. Недостающие папки создаются сами.
+- Игра, которая уже есть на целевом накопителе, помечена «уже есть на накопителе» — поверх неё ничего не записывается.
+- **Удаление** спрашивает ещё раз, по умолчанию выбрано **НЕТ**.
+- Ход работы показывает небольшое окно со Steam Deck. Пока оно открыто, не вынимайте накопители.
+- Это единственное место, где Cartridge трогает файлы ваших игр, — и только когда вы нажали кнопку.
+
 **Как добавить игры на USB-накопитель:**
 1. Отформатируйте накопитель в Steam (**Настройки → Хранилище**). SteamOS делает его ext4 — Windows такой не открывает, поэтому копируйте игры на самом Деке.
-2. В режиме рабочего стола откройте накопитель в файловом менеджере Dolphin, создайте `Emulation/roms/<система>` и скопируйте туда игры.
+2. В режиме рабочего стола откройте накопитель в файловом менеджере Dolphin, создайте `Emulation/roms/<система>` (или `Proton/PC/Games` для игр для ПК) и скопируйте туда игры. Или перенесите их с SD-карты в **«Менеджере игр»**.
 3. Вернитесь в игровой режим и вставьте накопитель: один раз разрешите его (**ИСПОЛЬЗОВАТЬ КАК КАРТРИДЖ**), затем выберите игры в окне **«Найден картридж»**. Если накопитель уже вставлен, плагин сам заметит новые файлы — или нажмите **«Сверить сейчас»**.
 
 ### 💾 Сохранения
@@ -402,7 +473,18 @@ Cartridge открывается из меню быстрого доступа: 
 
 Если Cartridge найдёт игры, скрытые раньше (например, старым скриптом Cartridge), он покажет **ПЕРВЫЙ ЗАПУСК · PLAYER 1 READY**: **ДОВЕРИТЬ ВСЕ ИГРЫ С КАРТ**, **Выбрать по одной** или **Оставить как есть**. Остальные скрытые игры он не трогает.
 
+#### 7. Скрытые игры
+
+Прошлые версии могли оставить игру скрытой, хотя её накопитель вставлен. Cartridge один раз находит такие игры и показывает окно **СКРЫТЫЕ ИГРЫ**: отметьте те, что нужно показать, → **ПОКАЗАТЬ ОТМЕЧЕННЫЕ**, или **Оставить скрытыми** — для игр, которые вы скрыли сами. Ответ запоминается, больше не спросит.
+
 </details>
+
+### 🧰 Необязательный помощник: Cartridge Unpacker
+Отдельный скрипт для режима рабочего стола, не часть плагина. Правый клик в Dolphin:
+- **«Сделать файловую систему»** на накопителе — создаёт `Proton/PC/Games`, `Proton/PC/Covers` и отмеченные папки `Emulation/roms/<система>`. Только папки, ничего не форматируется.
+- **«Распаковать»** на установщике или архиве игры для ПК — ставит игру в одноразовой песочнице Proton (Steam не участвует, в библиотеку ничего не добавляется) и кладёт готовую папку в `Proton/PC/Games/<Игра>/` с наведённым порядком: один запускающий `.exe` в корне, деинсталляторы и установщики библиотек вынесены в `Загрузки/PC/<Игра>/`.
+- Проверено на установщиках Inno Setup; поддерживаются установщики GOG (тихая установка), NSIS, MSI и архивы zip / 7z / rar.
+- Установка: положите `cartridge_unpacker.sh` в `/home/deck/.local/bin` и дважды нажмите на него. Скачать: [tools/cartridge_unpacker](tools/cartridge_unpacker).
 
 ### Полезно знать
 > [!TIP]
@@ -432,17 +514,20 @@ https://github.com/user-attachments/assets/6e4e68fb-44f1-45be-be74-03b82067969a
 > - **Hot-Swap von Nicht-Steam-Spielen:** Karte raus — ihre Spiele verschwinden, Karte rein — sie sind wieder da.
 > - **Ohne Steam ROM Manager:** Emulatorspiele erscheinen von selbst und starten sofort.
 > - **Familienmodus:** eine Kopie der Spiele — für alle Steam-Konten auf dem Deck.
+> - **Auch PC-Spiele:** einen fertigen Spielordner nach `Proton/PC/Games` legen — er wird mit der Karte ein- und ausgeblendet wie jedes andere Spiel.
+> - **Spielemanager:** Spiele zwischen Karten und Laufwerken verschieben, kopieren und löschen — direkt im Spielmodus.
 > - **Karte einfach teilen:** auf einem anderen Deck mit Cartridge erscheinen ihre Spiele von selbst, mit Covern.
 
 ### Funktionen
 - **Hot-Swap:** Karte herausziehen — ihre Spiele werden ausgeblendet; wieder einstecken — sie kehren zurück. Keine „Auswerfen“-Taste, einfach die Karte herausnehmen.
 - **SD-Karten und USB-Laufwerke:** USB-Sticks und SSDs funktionieren genau wie eine SD-Karte. Jedes neue Laufwerk wird einmal freigegeben, deine eigenen Dateien darauf bleiben sicher.
-- **Alle Nicht-Steam-Spiele:** Emulatorspiele im EmuDeck-Ordneraufbau findet das Plugin selbst und startet sie ohne Steam ROM Manager. PC-Ports funktionieren auch: einen Port einmal als Nicht-Steam-Spiel zu Steam hinzufügen, danach wird er mit der Karte ein- und ausgeblendet.
+- **Alle Nicht-Steam-Spiele:** Emulatorspiele im EmuDeck-Ordneraufbau findet das Plugin selbst und startet sie ohne Steam ROM Manager. **PC-Spiele** auch: jedes fertige Spiel in einen eigenen Ordner in `Proton/PC/Games/` legen — das Plugin findet es, fügt es mit Proton Experimental hinzu und blendet es mit der Karte ein und aus.
+- **Spielemanager:** Spiele zwischen SD-Karte und USB-Laufwerk verschieben, kopieren (z. B. auf den USB-Stick eines Freundes) oder löschen — mit Prüfsummen-Kontrolle und Fortschrittsfenster.
 - **Neue Spiele:** Steckst du eine Karte mit neuen Spielen ein, bietet das Plugin an, sie hinzuzufügen. Welche, entscheidest du.
-- **Cartridge erstellen:** Spieleliste und Cover auf die Karte schreiben — und sie bringt ihre Emulatorspiele samt Covern auf ein anderes Steam Deck.
+- **Cartridge erstellen:** Spieleliste und Cover auf die Karte schreiben — und sie bringt ihre Spiele, Emulator- wie PC-Spiele, samt Covern auf ein anderes Steam Deck.
 - **Cover:** fehlende kommen von der Karte oder von SteamGridDB. Selbst gesetzte Cover werden nie ersetzt.
 - **13 Sprachen** und volle Gamepad-Steuerung.
-- **Sicher bei SteamOS-Updates:** ohne root, greift nicht in den Systemkern ein, löscht, verschiebt oder benennt deine Dateien nie um.
+- **Sicher bei SteamOS-Updates:** ohne root, greift nicht in den Systemkern ein. Deine Spieldateien fasst das Plugin **nur auf deinen Befehl im Spielemanager** an (verschieben, kopieren, löschen) — nie von selbst.
 
 ### 👪 Familienmodus
 Ein Deck, mehrere Steam-Konten? Schalte den **Familienmodus** ein, und Spiele von Karten und Laufwerken erscheinen bei **allen Konten auf dem Deck** — einmal hinzufügen, und das Konto der Kinder, deines und das deines Partners sehen sie, solange die Karte steckt. Ist er aus (Standard), fügt jedes Konto Spiele selbst hinzu.
@@ -470,7 +555,7 @@ Ohne Browser: In Schritt 4 stattdessen **Install Plugin From URL** wählen und `
 Aktualisieren genauso mit der neuen `Cartridge.zip`. Einstellungen und Spiele bleiben erhalten.
 
 ### 📁 Wohin mit den Spielen
-Cartridge sucht Spiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<System>/` im Hauptverzeichnis der Karte oder des Laufwerks. Eine von EmuDeck vorbereitete SD-Karte hat sie bereits.
+Cartridge sucht Emulatorspiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<System>/` im Hauptverzeichnis der Karte oder des Laufwerks. Eine von EmuDeck vorbereitete SD-Karte hat sie bereits. PC-Spiele haben einen eigenen Ordner — siehe [PC-Spiele](#-pc-spiele) unten.
 
 ```text
 <Karte oder Laufwerk>/
@@ -489,21 +574,48 @@ Cartridge sucht Spiele **in denselben Ordnern wie EmuDeck**: `Emulation/roms/<Sy
 - Ein Spiel darf in einem eigenen Unterordner liegen (bis zu zwei Ebenen tief). `Spiel.cue` + `Spiel.bin` ist ein Spiel; für mehrere Discs eine `.m3u` verwenden. PS3-Spiele sind Ordner mit `PS3_GAME/USRDIR/EBOOT.BIN`.
 - Der Spielname kommt aus dem Dateinamen; Kennungen wie `(USA)` oder `[v1.2]` fallen weg. Ordner wie `media`, `bios`, `saves` und Switch-Updates/DLC werden ignoriert.
 - **Emulatoren und BIOS bleiben auf dem Deck** (z. B. über EmuDeck installiert) — auf die Karte kommen nur die Spiele.
-- **PC-Ports:** füge die Startdatei des Spiels von der Karte als Nicht-Steam-Spiel zu Steam hinzu („Ein Nicht-Steam-Spiel hinzufügen“ im Desktop-Modus). Danach blendet Cartridge es zusammen mit der Karte ein und aus.
 
 > [!NOTE]
 > Füge Dateien von Emulatorspielen nicht von Hand als Nicht-Steam-Spiele zu Steam hinzu — Steam würde versuchen, die Datei selbst zu starten statt des Emulators. Kopiere sie einfach nach `Emulation/roms/<System>/`, und Cartridge bietet an, sie hinzuzufügen.
 
-<details>
-<summary><b>Warum Emulatorspiele automatisch kommen und PC-Ports nicht</b></summary>
+### 🖥 PC-Spiele
+Fertige PC-Spiele (schon installiert, keine Installer) liegen in eigenen Ordnern auf derselben Karte oder demselben Laufwerk:
 
-Ein Emulatorspiel hat einen „Abspieler“ — den Emulator. Cartridge weiß, welcher Emulator PS2-, GBA- und andere Dateien öffnet, findet solche Spiele daher selbst in `Emulation/roms` und legt die Steam-Verknüpfung mit dem richtigen Emulator selbst an. Ein PC-Spiel ist sein eigener Abspieler: Es startet über seine eigene `.exe` mit Proton, und das Plugin kann nicht sicher erraten, welche Datei im Ordner das eigentliche Spiel ist und welche ein Installer oder Hilfsprogramm. Statt zu raten und deine Bibliothek mit Müll-Verknüpfungen zu füllen, lässt es dich Steam einmal zeigen, was gestartet wird — und verwaltet das Spiel danach zusammen mit der Karte. Diese Regel zieht sich durch das ganze Plugin: Es macht selbst nur das, worüber es sich sicher ist.
+```text
+<Karte oder Laufwerk>/
+└── Proton/
+    └── PC/
+        ├── Games/
+        │   └── My Game/      My Game.exe + die Dateien des Spiels
+        └── Covers/
+            └── My Game/      grid_p.png  grid.png  hero.png  logo.png
+```
+
+- Ein Ordner pro Spiel. Lass **genau eine Start-`.exe`** im Hauptordner des Spiels — Cartridge findet sie, fügt das Spiel mit **Proton Experimental** hinzu und blendet es mit der Karte ein und aus, auch im Familienmodus.
+- Hilfsprogramme (Deinstallationsprogramme, Absturz-Handler, Laufzeit-Installer, Protons `steam.exe`) werden erkannt und nie für das Spiel gehalten. Liegen im Hauptordner zwei oder mehr echte `.exe`, rät das Plugin nicht — das Panel zeigt „unklar, was gestartet wird“.
+- Die `.exe` des Spiels liegt in einem Unterordner? Füge sie einmal als Nicht-Steam-Spiel zu Steam hinzu („Ein Nicht-Steam-Spiel hinzufügen“ im Desktop-Modus). Cartridge merkt sich diese Wahl, gibt sie an die anderen Konten weiter und schreibt sie in die Cartridge.
+- Cover: eigene nach `Proton/PC/Covers/<Spielordner>/` legen, fehlende kommen von SteamGridDB. **Cartridge erstellen** speichert auch PC-Spiele und ihre Cover.
+- Fertigen Ordner aus einem Installer gebraucht? Siehe [Cartridge Unpacker](#-optionaler-helfer-cartridge-unpacker).
+
+<details>
+<summary><b>Warum genau eine .exe im Hauptordner</b></summary>
+
+Ein Emulatorspiel hat einen „Abspieler“ — den Emulator, und Cartridge weiß, welcher PS2-, GBA- und andere Dateien öffnet. Ein PC-Spiel ist sein eigener Abspieler: Es startet über seine eigene `.exe` mit Proton, und im Spielordner liegen oft noch ein Deinstallationsprogramm, ein Launcher und andere Programme. Statt zu raten und deine Bibliothek mit Müll-Verknüpfungen zu füllen, folgt das Plugin einer einfachen Regel: eine Start-`.exe` im Hauptordner — oder du zeigst Steam einmal, welche Datei gestartet wird. Diese Regel zieht sich durch das ganze Plugin: Es macht selbst nur das, worüber es sich sicher ist.
 
 </details>
 
+### 🗂 Spielemanager
+Der **Spielemanager** (die Taste unter **Cartridge erstellen**) verschiebt Spiele zwischen SD-Karte und USB-Laufwerk, kopiert sie — z. B. auf den USB-Stick eines Freundes — und löscht sie.
+- **Von** und **Nach** wählen, Spiele ankreuzen (Emulator- und PC-Spiele in getrennten Listen), dann **VERSCHIEBEN** · **KOPIEREN** · Abbrechen · **LÖSCHEN**.
+- Jede Datei wird zuerst kopiert und per Prüfsumme (sha256) kontrolliert; beim **Verschieben** wird die Quelle erst danach entfernt. **Kopieren** behält die Quelle und trägt nur die kopierten Spiele in die Cartridge auf dem Ziellaufwerk ein. Fehlende Ordner werden selbst angelegt.
+- Ein Spiel, das schon auf dem Ziellaufwerk liegt, ist mit „schon auf dem Laufwerk“ markiert — darüber wird nie etwas geschrieben.
+- **Löschen** fragt noch einmal nach, **NEIN** ist vorausgewählt.
+- Ein kleines Fenster mit einem Steam Deck zeigt den Fortschritt. Solange es läuft, die Laufwerke nicht herausziehen.
+- Das ist die einzige Stelle, an der Cartridge deine Spieldateien anfasst — und nur, wenn du die Taste drückst.
+
 **Spiele auf ein USB-Laufwerk bringen:**
 1. Formatiere das Laufwerk in Steam (**Einstellungen → Speicher**). SteamOS formatiert es als ext4 — Windows kann das nicht öffnen, kopiere die Spiele also auf dem Deck selbst.
-2. Im Desktop-Modus das Laufwerk im Dateimanager Dolphin öffnen, `Emulation/roms/<System>` anlegen und die Spiele hineinkopieren.
+2. Im Desktop-Modus das Laufwerk im Dateimanager Dolphin öffnen, `Emulation/roms/<System>` (oder `Proton/PC/Games` für PC-Spiele) anlegen und die Spiele hineinkopieren. Oder sie im **Spielemanager** von der SD-Karte verschieben.
 3. Zurück im Spielmodus das Laufwerk einstecken: einmal freigeben (**ALS CARTRIDGE NUTZEN**), dann die Spiele in **„Cartridge gefunden“** auswählen. Steckt das Laufwerk schon, bemerkt das Plugin neue Dateien selbst — oder drücke **Jetzt prüfen**.
 
 ### 💾 Spielstände
@@ -603,7 +715,18 @@ Der Schlüssel bleibt nur auf deinem Deck und landet nie im Protokoll oder auf e
 
 Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript), zeigt es **ERSTER START · PLAYER 1 READY**: **ALLE KARTENSPIELE ANVERTRAUEN**, **Einzeln auswählen** oder **So lassen**. Andere ausgeblendete Spiele bleiben unberührt.
 
+#### 7. Ausgeblendete Spiele
+
+Ältere Versionen konnten ein Spiel ausgeblendet lassen, obwohl sein Laufwerk steckt. Cartridge findet solche Spiele einmal und zeigt **AUSGEBLENDETE SPIELE**: die anzuzeigenden ankreuzen → **ANGEKREUZTE ANZEIGEN**, oder **Ausgeblendet lassen** für Spiele, die du selbst ausgeblendet hast. Die Antwort wird gemerkt, es fragt nicht wieder.
+
 </details>
+
+### 🧰 Optionaler Helfer: Cartridge Unpacker
+Ein eigenes Skript für den Desktop-Modus, nicht Teil des Plugins. Rechtsklick in Dolphin:
+- **Dateisystem anlegen** auf einem Laufwerk — legt `Proton/PC/Games`, `Proton/PC/Covers` und die angekreuzten Ordner `Emulation/roms/<System>` an. Nur Ordner, nichts wird formatiert.
+- **Entpacken** auf einem Installer oder Archiv eines PC-Spiels — installiert es in einer Wegwerf-Sandbox von Proton (Steam ist nicht beteiligt, nichts kommt in die Bibliothek) und legt den fertigen Spielordner aufgeräumt nach `Proton/PC/Games/<Spiel>/`: eine Start-`.exe` im Hauptordner, Deinstallationsprogramme und Laufzeit-Installer nach `Downloads/PC/<Spiel>/`.
+- Getestet mit Inno-Setup-Installern; GOG-Installer (stille Installation), NSIS, MSI und zip- / 7z- / rar-Archive werden unterstützt.
+- Installation: `cartridge_unpacker_de.sh` nach `/home/deck/.local/bin` legen und doppelt anklicken. Download: [tools/cartridge_unpacker](tools/cartridge_unpacker).
 
 ### Gut zu wissen
 > [!TIP]
