@@ -315,5 +315,14 @@
   "manager.copy": "복사",
   "manager.copied": "복사한 게임: {n}",
   "manager.already": "이미 드라이브에 있음",
-  "manager.clash": "게임이 이미 드라이브에 있습니다 — 이동 및 복사 불가"
+  "manager.clash": "게임이 이미 드라이브에 있습니다 — 이동 및 복사 불가",
+  "prompt.done": "완료",
+  "btn.removed_games": "직접 삭제한 게임: {n} → 되돌리기",
+  "manager.confirm_tiles": "Steam 바로가기와 플레이 시간도 삭제됩니다.",
+  "gone.title": "드라이브에서 모든 게임이 사라졌습니다({n}). 라이브러리에서 제거할까요?",
+  "gone.body": "폴더 “{folder}”가 비어 있거나 이름이 바뀌었습니다. 이름을 바꿨다면 되돌리면 게임이 다시 나타납니다.",
+  "gone.no": "아니요",
+  "gone.remove": "제거",
+  "settings.shelf_refresh": "카드 교체 후 선반 새로 고침",
+  "settings.shelf_refresh_hint": "플러그인이 게임을 숨기거나 표시하면 Steam 홈 선반을 조용히 다시 그립니다"
 }

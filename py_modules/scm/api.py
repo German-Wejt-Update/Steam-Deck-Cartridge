@@ -48,6 +48,7 @@ class Backend:
         self.later = {}                          # 0.3.19: {snooze_key: (ID монтирования, {ключи игр})} — снятые галочки
         self.last_offers = None                  # последний расчёт «Найдены новые игры» (на каждой сверке)
         self.last_pc_unclear = {}                # 0.3.24: ПК-игры «непонятно, что запускать» (на каждой сверке)
+        self.last_removed = {}                   # 0.3.26: {uuid: игр «удалена вами»} — кнопка в панели
         self.move_job = None                     # 0.3.24: идущий / последний перенос «Менеджера игр»
         self.delete_plans = {}                   # 0.3.24: токен → план удаления (двухшаговое удаление)
         self.clock = time.monotonic
@@ -109,6 +110,8 @@ class Backend:
                     and self.settings.data["ask_foreign"]
             out.append({"uuid": c["uuid"], "label": c["label"], "manifest": bool(m), "foreign": foreign,
                         "games_on_card": len(m["games"]) if m else 0, "ask": ask, "new_count": new_count,
+                        # 0.3.26 (владелец 13.12.2026): «Удалённые вами: N → вернуть» — окно открывается только кнопкой
+                        "removed_count": getattr(self, "last_removed", {}).get(c["uuid"], 0),
                         "bus": c.get("bus", ""), "approved": True,
                         "pc_unclear": self.last_pc_unclear.get(c["uuid"], []),
                         **disk_usage(c["mount"])})
@@ -240,6 +243,8 @@ class Backend:
         out = []
         for g in games_found:
             e = {"rel": g["rom"], "name": (known.get(g["rom"]) or {}).get("name") or g["name"], "system": g["system"]}
+            if g["system"] == "pc":                          # 0.3.26 (§5): имя ПК-игры — папка, если имя дал Steam по .exe
+                e["name"] = db_mod.pc_default_name(g["rom"], e["name"])
             try:
                 u = gamefiles.unit(c["mount"], g["rom"], games_found)
                 e.update(size=u["size"], files=len(u["files"]))
@@ -370,6 +375,63 @@ class Backend:
                     "games": out}
         return mf.write(dst["mount"], manifest, arts)
 
+    def _forget_deleted(self, c, rels):
+        """0.3.26 (§7, а): «Удалить» в «Менеджере» — явная команда. Игры, чьих файлов больше нет (ENOENT), уходят
+        из базы и с картриджа; их плитки всех аккаунтов (и чужие) — в очередь. Остальные не трогаем."""
+        from . import gone as gone_mod
+        cards = cards_mod.env_cards(self.env)
+        gone_rels = [r for r in rels if gone_mod.absent(c["mount"], r) is True]
+        if not gone_rels:
+            return 0
+        d = db_mod.load(self.env.db_path)
+        gone_mod.backup_db(self.env, time.time())
+        q = gone_mod.forget(d, c["uuid"], gone_rels, True, cards)
+        db_mod.save(self.env.db_path, d)
+        try:
+            gone_mod.drop_from_cartridge(c["mount"], gone_rels, self.settings.data["deck_id"])
+        except (OSError, ValueError):
+            pass
+        return len(q)
+
+    def gone_answer(self, uuid, folder, remove):
+        """0.3.26 (§7, в): окно «С накопителя пропали все игры (N)». «Нет» — до новой вставки не спрашиваем.
+        «Убрать» — заново проверяем (вставлен, прочитан без ошибок, файлов нет) и убираем, как при тихой уборке."""
+        from . import gone as gone_mod
+        d = db_mod.load(self.env.db_path)
+        cards = cards_mod.env_cards(self.env)
+        c = next((x for x in cards if x["uuid"] == uuid), None)
+        if not c or uuid not in d["cards"]:
+            raise ValueError("unknown")
+        folder = str(folder)
+        meta = d["cards"][uuid]
+        if not remove:
+            no = meta.setdefault("gone_no", [])
+            if folder not in no:
+                no.append(folder)
+            db_mod.save(self.env.db_path, d)
+            return {"ok": True, "removed": 0}
+        folders._cache.clear()
+        res = gone_mod.find(d, c, folders.scan_cached(c["mount"]), cards)
+        rels = res["ask"].get(folder, []) if res["ok"] else []
+        if not rels:
+            return {"ok": False, "removed": 0}
+        gone_mod.backup_db(self.env, time.time())
+        q = gone_mod.forget(d, uuid, rels, False, cards)
+        db_mod.save(self.env.db_path, d)
+        try:
+            gone_mod.drop_from_cartridge(c["mount"], rels, self.settings.data["deck_id"])
+        except (OSError, ValueError):
+            pass
+        return {"ok": True, "removed": len(rels), "tiles": len(q)}
+
+    def gone_tiles_done(self, account, removed):
+        """Фронтенд убрал плитки из очереди функцией Steam → из очереди и «скрыто плагином»."""
+        from . import gone as gone_mod
+        d = db_mod.load(self.env.db_path)
+        gone_mod.done(d, str(account), [int(a) for a in removed or [] if isinstance(a, int)])
+        db_mod.save(self.env.db_path, d)
+        return True
+
     def manager_status(self):
         d = getattr(self, "delete_prog", None)
         if d:                                              # 0.3.24: идёт удаление — только для окна хода
@@ -432,7 +494,8 @@ class Backend:
                 mover.remove_files(c["mount"], f, d)
                 prog["moved"] += 1
             folders._cache.clear()
-            return {"ok": True, "games": len(p["rels"]), "files": len(p["files"])}
+            tiles = self._forget_deleted(c, p["rels"])
+            return {"ok": True, "games": len(p["rels"]), "files": len(p["files"]), "tiles": tiles}
         finally:
             self.delete_prog = None
             self.writing = False
@@ -971,7 +1034,7 @@ class Backend:
     def new_games(self, uuid):
         """Для окна (экран «Чужая карта»): новые игры карты для текущего аккаунта — манифест + папки."""
         c = self._card(uuid)
-        r = newgames.candidates(self, c, self._account())
+        r = newgames.candidates(self, c, self._account(), with_removed=True)   # 0.3.26: и «удалена вами» (без галочки)
         # 0.3.18: подписи окна по правде — «с другого Дека» только при манифесте ДРУГОГО Дека; SD / USB;
         # «обложки с карты» — только если на накопителе они есть.
         m, _ = mf.read(c["mount"])
@@ -1271,6 +1334,10 @@ def frontend_state(rep, settings: Settings, offers=None, drives_waiting=None):
     st["path_fixes"] = [] if st["observe"] else [{"appid": f["appid"], "set": f["set"]} for f in fixes]
     # сборка 1, план №2: лишние копии, СОЗДАННЫЕ ПЛАГИНОМ, — убрать (при «Наблюдении» — ничего не убираем)
     st["merge_remove"] = [] if st["observe"] else [m["remove"] for m in rep.get("merge") or []]
+    # 0.3.26 (§7): плитки игр, которых больше нет на накопителе (очередь gone.py), и окно «пропали все игры папки»
+    st["tiles_remove"] = [] if st["observe"] else list(rep.get("tiles_remove") or [])
+    st["gone_ask"] = [] if st["observe"] else list(rep.get("gone_ask") or [])
+    st["shelf_refresh"] = bool(settings.data.get("shelf_refresh", True))
     # шаг 6: «Найдены новые игры». «Наблюдение» → только спрашивать, ничего не добавлять само (auto → ask).
     st["offers"] = [dict(o, mode="ask" if st["observe"] and o["mode"] == "auto" else o["mode"])
                     for o in (offers or []) if o["mode"] != "none"]

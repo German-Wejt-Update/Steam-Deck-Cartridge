@@ -240,7 +240,8 @@ export default function Manager() {
           <div style={{ color: C.white, margin: "6px 0", fontSize: 15 }}>
             {t("manager.confirm", { drive: driveName(l) })} <b>{ask.names.join(", ")}</b>
           </div>
-          <div style={{ color: C.dim, fontSize: 12, marginBottom: 10 }}>{t("manager.confirm_note")}</div>
+          <div style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{t("manager.confirm_note")}</div>
+          <div style={{ color: C.white, fontSize: 13, marginBottom: 10 }}>{t("manager.confirm_tiles")}</div>
           <Focusable style={ROW}>
             <div style={ITEM}><DialogButton style={{ ...FIT, ...DANGER }} onClick={doDelete}>{t("manager.confirm_yes")}</DialogButton></div>
             <div style={ITEM}><DialogButton style={{ ...FIT, ...NO }} {...NO_FOCUS} onClick={() => setAsk(null)}>{t("manager.confirm_no")}</DialogButton></div>

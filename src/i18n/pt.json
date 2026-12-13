@@ -315,5 +315,14 @@
   "manager.copy": "Copiar",
   "manager.copied": "Jogos copiados: {n}",
   "manager.already": "já está na unidade",
-  "manager.clash": "O jogo já está na unidade — mover e copiar indisponíveis"
+  "manager.clash": "O jogo já está na unidade — mover e copiar indisponíveis",
+  "prompt.done": "PRONTO",
+  "btn.removed_games": "REMOVIDOS POR VOCÊ: {n} → TRAZER DE VOLTA",
+  "manager.confirm_tiles": "O atalho do Steam e o tempo de jogo também serão excluídos.",
+  "gone.title": "Todos os jogos sumiram da unidade ({n}). Removê-los da biblioteca?",
+  "gone.body": "A pasta “{folder}” está vazia ou foi renomeada. Se você a renomeou, volte o nome e os jogos voltarão.",
+  "gone.no": "Não",
+  "gone.remove": "Remover",
+  "settings.shelf_refresh": "Atualizar a prateleira após trocar o cartão",
+  "settings.shelf_refresh_hint": "Redesenha silenciosamente a prateleira inicial do Steam quando o plugin oculta ou mostra jogos"
 }

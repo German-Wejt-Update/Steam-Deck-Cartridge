@@ -315,5 +315,14 @@
   "manager.copy": "Copy",
   "manager.copied": "Games copied: {n}",
   "manager.already": "already on the drive",
-  "manager.clash": "Game already on the drive — move and copy unavailable"
+  "manager.clash": "Game already on the drive — move and copy unavailable",
+  "prompt.done": "DONE",
+  "btn.removed_games": "REMOVED BY YOU: {n} → BRING BACK",
+  "manager.confirm_tiles": "The Steam shortcut and play time will be deleted too.",
+  "gone.title": "All games are gone from the drive ({n}). Remove them from the library?",
+  "gone.body": "The folder “{folder}” is empty or renamed. If you renamed it, change the name back and the games will return.",
+  "gone.no": "No",
+  "gone.remove": "Remove",
+  "settings.shelf_refresh": "Refresh shelf after card change",
+  "settings.shelf_refresh_hint": "Quietly redraws the Steam home shelf when the plugin hid or showed games"
 }

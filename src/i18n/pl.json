@@ -315,5 +315,14 @@
   "manager.copy": "Kopiuj",
   "manager.copied": "Skopiowano gier: {n}",
   "manager.already": "już jest na nośniku",
-  "manager.clash": "Gra jest już na nośniku — przenoszenie i kopiowanie niedostępne"
+  "manager.clash": "Gra jest już na nośniku — przenoszenie i kopiowanie niedostępne",
+  "prompt.done": "GOTOWE",
+  "btn.removed_games": "USUNIĘTE PRZEZ CIEBIE: {n} → PRZYWRÓĆ",
+  "manager.confirm_tiles": "Skrót Steam i czas gry również zostaną usunięte.",
+  "gone.title": "Z nośnika zniknęły wszystkie gry ({n}). Usunąć je z biblioteki?",
+  "gone.body": "Folder „{folder}” jest pusty lub ma zmienioną nazwę. Jeśli ją zmieniłeś, przywróć ją, a gry wrócą.",
+  "gone.no": "Nie",
+  "gone.remove": "Usuń",
+  "settings.shelf_refresh": "Odświeżaj półkę po zmianie karty",
+  "settings.shelf_refresh_hint": "Po cichu przerysowuje półkę ekranu głównego Steam, gdy wtyczka ukryła lub pokazała gry"
 }

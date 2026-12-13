@@ -252,7 +252,11 @@ On the left — **From** and **To** (**⇅ swap** turns them around), with the n
 
 <p align="center"><img src="docs/media/guide/07_progress.png" alt="Progress window: a Steam Deck, COPYING.., 2 of 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Delete forever? Yes, delete / No" width="60%"></p>
 
-**Delete** always asks once more — **Delete forever?** — and only the files of the chosen games are removed.
+**Delete** always asks once more — **Delete forever?** — and removes the files of the chosen games, their covers and their Steam shortcuts (play time too). If the same game is also on another drive, its shortcut and play time stay.
+
+The drive is the only source of truth: if a game is no longer on an inserted drive (for example, you deleted it in Desktop Mode), Cartridge removes its shortcut by itself. Shortcuts you added to Steam by hand are only hidden. If all games of one folder are gone at once, or the drive reads with errors, Cartridge removes nothing and asks first.
+
+Removed a game's shortcut in Steam yourself? The panel shows **REMOVED BY YOU: N → BRING BACK** — tick the game and it returns to the library.
 
 </details>
 
@@ -513,7 +517,11 @@ Cartridge открывается из меню быстрого доступа: 
 
 <p align="center"><img src="docs/media/guide/07_progress.png" alt="Окно хода: Steam Deck, копирование, 2 из 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Удалить навсегда? Да, удалить / Нет" width="60%"></p>
 
-**Удаление** всегда спрашивает ещё раз — **«Удалить навсегда?»**, — и удаляются только файлы выбранных игр. (Скриншоты — английская версия плагина.)
+**Удаление** всегда спрашивает ещё раз — **«Удалить навсегда?»** — и удаляет файлы выбранных игр, их обложки и ярлыки в Steam (вместе с временем игры). Если та же игра есть ещё на другом накопителе, её ярлык и время игры остаются. (Скриншоты — английская версия плагина.)
+
+Истина — только накопитель: если игры больше нет на вставленном накопителе (например, вы удалили её в режиме рабочего стола), Cartridge сам уберёт её ярлык. Ярлыки, которые вы добавили в Steam вручную, он только скрывает. Если пропали сразу все игры одной папки или накопитель читается с ошибками, Cartridge ничего не удаляет и сначала спрашивает.
+
+Сами удалили ярлык игры в Steam? В панели появится **УДАЛЁННЫЕ ВАМИ: N → ВЕРНУТЬ** — отметьте игру, и она вернётся в библиотеку.
 
 </details>
 
@@ -774,7 +782,11 @@ Links — **Von** und **Nach** (**⇅ tauschen** dreht sie um), mit Anzahl der S
 
 <p align="center"><img src="docs/media/guide/07_progress.png" alt="Fortschrittsfenster: Steam Deck, Kopieren, 2 von 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Endgültig löschen? Ja, löschen / Nein" width="60%"></p>
 
-**Löschen** fragt immer noch einmal nach — **„Endgültig löschen?“** —, und nur die Dateien der gewählten Spiele werden entfernt. (Screenshots: englische Version des Plugins.)
+**Löschen** fragt immer noch einmal nach — **„Endgültig löschen?“** — und entfernt die Dateien der gewählten Spiele, ihre Cover und ihre Steam-Verknüpfungen (samt Spielzeit). Liegt dasselbe Spiel noch auf einem anderen Laufwerk, bleiben Verknüpfung und Spielzeit erhalten. (Screenshots: englische Version des Plugins.)
+
+Die einzige Wahrheit ist das Laufwerk: Ist ein Spiel auf einem eingesteckten Laufwerk nicht mehr da (zum Beispiel im Desktop-Modus gelöscht), entfernt Cartridge seine Verknüpfung selbst. Von Hand in Steam hinzugefügte Verknüpfungen werden nur ausgeblendet. Sind alle Spiele eines Ordners auf einmal weg oder liest sich das Laufwerk mit Fehlern, entfernt Cartridge nichts und fragt zuerst.
+
+Verknüpfung in Steam selbst entfernt? Im Panel erscheint **VON DIR ENTFERNT: N → ZURÜCKHOLEN** — Spiel ankreuzen, und es kehrt in die Bibliothek zurück.
 
 </details>
 

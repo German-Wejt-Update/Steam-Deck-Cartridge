@@ -31,8 +31,11 @@ def is_own(manifest, db, uuid, deck_id) -> bool:
     return known and not mf.is_foreign(manifest, deck_id)
 
 
-def candidates(backend, card, account, db=None, scan=None, cards=None):
-    """Все игры карты, которые можно предложить текущему аккаунту (уже отфильтрованные), с эмулятором/причинами."""
+def candidates(backend, card, account, db=None, scan=None, cards=None, with_removed=False):
+    """Все игры карты, которые можно предложить текущему аккаунту (уже отфильтрованные), с эмулятором/причинами.
+    0.3.26 (владелец 13.12.2026): игры, чью плитку пользователь удалил сам (removed), — отдельно: removed_count всегда,
+    в games — только при with_removed (окно «Найден картридж»: без галочки, «удалена вами»). В offers и
+    автодобавление они не попадают никогда — вернуть можно только явной галочкой в окне."""
     db = db if db is not None else db_mod.load(backend.env.db_path)
     mount, uuid = card["mount"], card["uuid"]
     m, _errors = mf.read(mount)
@@ -68,16 +71,22 @@ def candidates(backend, card, account, db=None, scan=None, cards=None):
     # этап 11 (CORE_LOGIC §5): «у аккаунта уже есть ярлык на эту игру» — одно правило reconcile.game_shortcut, на
     # любом накопителе (вставленном или нет); бывший elsewhere_keys (только вставленные) в него вошёл.
     idx = reconcile.shortcut_index(db, account)
-    out = []
+    out, removed = [], []
     for rom, g in sorted(found.items()):
-        if backend.game_removed(account, uuid, rom, db, idx) or folders.game_key(rom) in declined:
+        if folders.game_key(rom) in declined:
             continue
+        gone = backend.game_removed(account, uuid, rom, db, idx)
         if backend.existing_shortcut(account, uuid, rom, db, items, cards, idx) is not None:
+            continue
+        if gone and not with_removed:
+            removed.append(rom)
             continue
         ambiguous = reconcile.game_shortcut(db, account, uuid, rom, idx)["ambiguous"]
         known = db["cards"].get(uuid, {}).get("games", {}).get(rom)
-        if known and known.get("name") and g["source"] == "folder":
-            g["name"] = known["name"]                          # имя, которое дал другой аккаунт / SRM
+        if known and known.get("name") and (g["source"] == "folder" or g.get("system") == "pc"):
+            g["name"] = known["name"]                          # имя, которое дал другой аккаунт / SRM / пользователь (ПК)
+        if g.get("system") == "pc":                            # 0.3.26 (§5): имя, данное Steam по .exe, → имя папки
+            g["name"] = db_mod.pc_default_name(rom, g.get("name"))
         others = sorted(a for a, e in (known or {}).get("accounts", {}).items()
                         if a != str(account) and not e.get("removed"))
         shortcut = emulators.shortcut_for(g, mount, rom_abs=cuefix.effective_rom(backend.env.data_dir, uuid, mount, rom),
@@ -86,9 +95,12 @@ def candidates(backend, card, account, db=None, scan=None, cards=None):
         out.append({"name": g["name"], "system": g["system"], "rom": rom, "art": g.get("art") or {},
                     "source": g["source"], "known_by_other_account": bool(others), "shortcut": shortcut,
                     "needs_emulator": shortcut is None, "emulator": why["emulator"], "missing": why["missing"],
-                    "install_only": why["install_only"], "existing_appid": None, "removed": False,
+                    "install_only": why["install_only"], "existing_appid": None, "removed": bool(gone),
                     "ambiguous": ambiguous})   # тот же путь на другом накопителе, другой размер — спросить
+        if gone:
+            removed.append(rom)
     return {"uuid": uuid, "label": card["label"], "foreign": not own, "manifest": bool(m), "games": out,
+            "removed_count": len(removed),
             "truncated": sc["truncated"],
             "needs": emulators.summary([{"name": x["emulator"] and emulators.EMULATORS[x["emulator"]]["name"] or "?",
                                          "missing": x["missing"]} for x in out])}
@@ -131,8 +143,11 @@ def offers(backend, scan=None):
     snoozed = {snooze_uuid(k) for k in backend.snoozed if k == snooze_key(snooze_uuid(k), acc)}   # 0.3.21: этого аккаунта
     db = db_mod.load(backend.env.db_path)
     out = []
+    backend.last_removed = {}                                  # 0.3.26: «Удалённые вами: N → вернуть» в панели
     for c in cards:
         r = candidates(backend, c, acc, db, scan, cards)
+        if r["removed_count"]:
+            backend.last_removed[c["uuid"]] = r["removed_count"]
         if not r["games"]:
             continue
         # 0.3.3: игры, которые ждали эмулятор («нет эмулятора»), когда он появился, — только с подтверждения:

@@ -315,5 +315,14 @@
   "manager.copy": "Copiar",
   "manager.copied": "Juegos copiados: {n}",
   "manager.already": "ya está en la unidad",
-  "manager.clash": "El juego ya está en la unidad — no se puede mover ni copiar"
+  "manager.clash": "El juego ya está en la unidad — no se puede mover ni copiar",
+  "prompt.done": "LISTO",
+  "btn.removed_games": "QUITADOS POR TI: {n} → RECUPERAR",
+  "manager.confirm_tiles": "El acceso directo de Steam y el tiempo de juego también se eliminarán.",
+  "gone.title": "Todos los juegos han desaparecido de la unidad ({n}). ¿Quitarlos de la biblioteca?",
+  "gone.body": "La carpeta «{folder}» está vacía o se renombró. Si la renombraste, devuélvele el nombre y los juegos volverán.",
+  "gone.no": "No",
+  "gone.remove": "Quitar",
+  "settings.shelf_refresh": "Actualizar el estante tras cambiar la tarjeta",
+  "settings.shelf_refresh_hint": "Redibuja en silencio el estante de inicio de Steam cuando el plugin oculta o muestra juegos"
 }

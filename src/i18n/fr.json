@@ -315,5 +315,14 @@
   "manager.copy": "Copier",
   "manager.copied": "Jeux copiés : {n}",
   "manager.already": "déjà sur le support",
-  "manager.clash": "Jeu déjà sur le support — déplacement et copie impossibles"
+  "manager.clash": "Jeu déjà sur le support — déplacement et copie impossibles",
+  "prompt.done": "TERMINÉ",
+  "btn.removed_games": "SUPPRIMÉS PAR VOUS : {n} → REMETTRE",
+  "manager.confirm_tiles": "Le raccourci Steam et le temps de jeu seront aussi supprimés.",
+  "gone.title": "Tous les jeux ont disparu du support ({n}). Les retirer de la bibliothèque ?",
+  "gone.body": "Le dossier « {folder} » est vide ou renommé. Si vous l’avez renommé, remettez son nom et les jeux reviendront.",
+  "gone.no": "Non",
+  "gone.remove": "Retirer",
+  "settings.shelf_refresh": "Actualiser l’étagère après un changement de carte",
+  "settings.shelf_refresh_hint": "Redessine discrètement l’étagère d’accueil de Steam quand le plugin masque ou affiche des jeux"
 }

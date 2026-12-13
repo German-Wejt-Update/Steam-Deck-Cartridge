@@ -315,5 +315,14 @@
   "manager.copy": "Kopyala",
   "manager.copied": "Kopyalanan oyun: {n}",
   "manager.already": "sürücüde zaten var",
-  "manager.clash": "Oyun zaten sürücüde — taşıma ve kopyalama kullanılamaz"
+  "manager.clash": "Oyun zaten sürücüde — taşıma ve kopyalama kullanılamaz",
+  "prompt.done": "TAMAM",
+  "btn.removed_games": "SENİN KALDIRDIKLARIN: {n} → GERİ GETİR",
+  "manager.confirm_tiles": "Steam kısayolu ve oynama süresi de silinecek.",
+  "gone.title": "Sürücüdeki tüm oyunlar kayboldu ({n}). Kitaplıktan kaldırılsın mı?",
+  "gone.body": "“{folder}” klasörü boş ya da adı değişmiş. Adını değiştirdiyseniz geri alın, oyunlar geri gelir.",
+  "gone.no": "Hayır",
+  "gone.remove": "Kaldır",
+  "settings.shelf_refresh": "Kart değişince rafı yenile",
+  "settings.shelf_refresh_hint": "Eklenti oyunları gizlediğinde veya gösterdiğinde Steam ana sayfa rafını sessizce yeniden çizer"
 }

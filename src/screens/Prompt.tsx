@@ -38,6 +38,10 @@ export default function Prompt() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ i: number; n: number } | null>(null);
   const busyRef = useRef(false);
+  // 0.3.26 (владелец 13.12.2026): после выбора пользователя — только итог и одна кнопка «Готово» (фокус на ней);
+  // список и «Добавить» / «Не сейчас» уходят. «Готово» и B закрывают окно. Список больше не перечитывается.
+  const [done, setDone] = useState(false);
+  const doneRef = useRef(false);
 
   // 0.3.19: initial — всё отмечено; none — после «Добавить» ничего не отмечено; keep — список обновился сам
   // (сверка бэкенда: игра добавлена / накопитель вынут) — отметки остаются только у тех, что ещё в списке.
@@ -55,7 +59,7 @@ export default function Prompt() {
   useEffect(() => {
     load("initial");
     // 0.3.19: окно показывает правду — после каждой сверки бэкенда список перечитывается (не во время добавления)
-    const l = addEventListener<[unknown]>("cartridge_state", () => { if (!busyRef.current) load("keep"); });
+    const l = addEventListener<[unknown]>("cartridge_state", () => { if (!busyRef.current && !doneRef.current) load("keep"); });
     return () => { removeEventListener("cartridge_state", l); };
   }, []);
 
@@ -71,7 +75,7 @@ export default function Prompt() {
     if (busy) return;
     answer();
     // 0.3.20 (решение пользователя): «Наблюдение» — «Добавить» ничего не меняет в Steam, как и всё в этом режиме
-    if ((await getSettings()).observe) { setMsg(t("prompt.observe_nothing")); return; }
+    if ((await getSettings()).observe) { setMsg(t("prompt.observe_nothing")); finish(); return; }
     setBusy(true);
     busyRef.current = true;
     setMsg("");
@@ -96,13 +100,16 @@ export default function Prompt() {
       }
       if (keepAll) await remember(selected.uuid, "yes");
       setMsg(t("prompt.added_full", { n, linked, skipped }));
-      await load("none");
+      finish();
     } finally {
       setProgress(null);
       busyRef.current = false;
       setBusy(false);
     }
   };
+
+  const finish = () => { doneRef.current = true; setDone(true); };
+  const close = () => { answer(); Navigation.NavigateBack(); };
 
   const later = async () => {
     answer();
@@ -134,6 +141,16 @@ export default function Prompt() {
     </Focusable>
   );
   const explain = t(keys.explain) + (keys.art ? " " + t(keys.art) : "");
+  if (done) return (
+    <Screen kicker={t("prompt.title")} title={msg} side={side} onClose={answer} auto
+            footer={<Focusable style={{ display: "flex" }}>
+                      <div className="cart-primary" style={{ flex: 1 }}>
+                        <DialogButton {...AUTO_FOCUS} onClick={close}>{t("prompt.done")}</DialogButton>
+                      </div>
+                    </Focusable>}>
+      <span />
+    </Screen>
+  );
   return (
     <Screen kicker={t("prompt.title")} title={t(keys.question)} side={side}
             footer={footer} onClose={answer} auto note={msg || undefined}>

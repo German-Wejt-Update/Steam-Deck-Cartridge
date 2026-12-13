@@ -5,7 +5,7 @@ import os
 import tempfile
 import uuid as uuid_mod
 
-DEFAULTS = {"language": "steam", "family": False, "ask_foreign": True, "art_card": True, "sgdb": False,
+DEFAULTS = {"language": "steam", "family": False, "ask_foreign": True, "art_card": True, "shelf_refresh": True, "sgdb": False,
             "migrated": False, "observe": True, "deck_id": "", "answers": {}, "declined": {},
             "emu_manual": {}, "emu_wait": {}, "emu_asked": {}, "kept_hidden": {}}
 # 0.3.24 kept_hidden: {account: [appid, …]} — «Оставить скрытыми» в окне «Скрытые игры» (как скрытые вручную):
@@ -13,7 +13,7 @@ DEFAULTS = {"language": "steam", "family": False, "ask_foreign": True, "art_card
 # 0.3.3 emu_manual / emu_wait / emu_asked — ручной выбор эмулятора (см. emupick.py). Только на этом Деке.
 # declined: {card_uuid: {account: [rel, …]}} — игры, с которых сняли галочку при «Добавить» (шаг 6): не предлагать снова.
 # observe = «Наблюдение»: плагин считает и показывает, что сделал бы, но в Steam НИЧЕГО не меняет. По умолчанию ВКЛ.
-PUBLIC = ("language", "family", "ask_foreign", "art_card", "sgdb", "migrated", "observe")
+PUBLIC = ("language", "family", "ask_foreign", "art_card", "shelf_refresh", "sgdb", "migrated", "observe")
 LANGS = {"steam", "ru", "en", "de", "es", "pt", "fr", "it", "pl", "uk", "tr", "zh", "ja", "ko"}
 
 

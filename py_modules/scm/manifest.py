@@ -19,6 +19,7 @@ MAX_GAMES = 2000
 MAX_NAME = 200
 MAX_ART = 8 * 1024 * 1024
 ART_KINDS = {"grid_p": "p", "grid": "", "hero": "_hero", "logo": "_logo", "icon": "_icon"}   # как в userdata/grid
+from . import db as db_mod                             # noqa: E402  (0.3.26: имя ПК-игры)
 from . import emulators as emu_mod                     # noqa: E402  (белый список систем и эмуляторов — в одном месте)
 
 SYSTEMS = set(emu_mod.SYSTEMS) | {"other", "pc"}       # 0.3.24 (В, §5): ПК-игры тоже в картридже
@@ -127,7 +128,10 @@ def card_games(db, uuid, account, mount, shortcuts=None):
                     unsupported = emu_mod.exe_name(sc)
             elif system == "other":
                 unsupported = "?"
-            games.append({"rel": rel, "name": g["name"] or os.path.basename(rel), "system": system,
+            name = g["name"] or os.path.basename(rel)
+            if system == "pc":                                 # 0.3.26 (§5): имя ПК-игры — папка, если имя дал Steam по .exe
+                name = db_mod.pc_default_name(rel, g["name"])
+            games.append({"rel": rel, "name": name, "system": system,
                           "emulator": emulator, "unsupported": unsupported, "appid": a["appid"]})
     return games
 

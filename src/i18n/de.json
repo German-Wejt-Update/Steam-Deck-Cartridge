@@ -315,5 +315,14 @@
   "manager.copy": "Kopieren",
   "manager.copied": "Spiele kopiert: {n}",
   "manager.already": "bereits auf dem Laufwerk",
-  "manager.clash": "Spiel ist schon auf dem Laufwerk — Verschieben und Kopieren nicht möglich"
+  "manager.clash": "Spiel ist schon auf dem Laufwerk — Verschieben und Kopieren nicht möglich",
+  "prompt.done": "FERTIG",
+  "btn.removed_games": "VON DIR ENTFERNT: {n} → ZURÜCKHOLEN",
+  "manager.confirm_tiles": "Die Steam-Verknüpfung und die Spielzeit werden ebenfalls gelöscht.",
+  "gone.title": "Alle Spiele sind vom Datenträger verschwunden ({n}). Aus der Bibliothek entfernen?",
+  "gone.body": "Der Ordner „{folder}“ ist leer oder umbenannt. Wenn du ihn umbenannt hast, ändere den Namen zurück – die Spiele kehren zurück.",
+  "gone.no": "Nein",
+  "gone.remove": "Entfernen",
+  "settings.shelf_refresh": "Regal nach Kartenwechsel aktualisieren",
+  "settings.shelf_refresh_hint": "Zeichnet das Steam-Startregal still neu, wenn das Plugin Spiele aus- oder eingeblendet hat"
 }

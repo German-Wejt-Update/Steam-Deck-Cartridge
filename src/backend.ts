@@ -6,12 +6,14 @@ export interface Card {
   used?: number; total?: number;      // байты (statvfs), 0 — неизвестно
   bus?: string;                       // 0.3.6: "usb" — USB-накопитель / док
   new_count?: number;                 // 0.3.8: новых игр к добавлению (кнопка «Новые игры: N → Добавить»)
+  removed_count?: number;             // 0.3.26: игр «удалена вами» (кнопка «Удалённые вами: N → вернуть»)
   approved?: boolean;                 // 0.3.18: false — внешний накопитель без согласия (не картридж)
   pc_unclear?: string[];              // 0.3.24: ПК-игры с двумя .exe и больше в корне папки — «непонятно, что запускать»
 }
 export interface Settings {
   language: string; family: boolean; ask_foreign: boolean; art_card: boolean; sgdb: boolean; migrated: boolean;
   observe: boolean; sgdb_has_key: boolean;
+  shelf_refresh?: boolean;            // 0.3.26: «Обновлять полку после смены карты» (по умолчанию да)
   sgdb_key_tail?: string;             // 0.3.8: только 4 последних символа ключа (целиком ключ не приходит никогда)
 }
 export interface MakeGame { rel: string; name: string; system: string; art: string[] }

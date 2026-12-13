@@ -315,5 +315,14 @@
   "manager.copy": "复制",
   "manager.copied": "已复制游戏：{n}",
   "manager.already": "存储设备上已存在",
-  "manager.clash": "游戏已在该存储设备上 — 无法移动或复制"
+  "manager.clash": "游戏已在该存储设备上 — 无法移动或复制",
+  "prompt.done": "完成",
+  "btn.removed_games": "你删除的游戏：{n} → 恢复",
+  "manager.confirm_tiles": "Steam 快捷方式和游戏时间也会被删除。",
+  "gone.title": "驱动器上的所有游戏都不见了（{n}）。要从库中移除吗？",
+  "gone.body": "文件夹“{folder}”为空或已被重命名。如果是你改的名，把名字改回来，游戏就会回来。",
+  "gone.no": "否",
+  "gone.remove": "移除",
+  "settings.shelf_refresh": "换卡后刷新货架",
+  "settings.shelf_refresh_hint": "插件隐藏或显示游戏时，静默重绘 Steam 主页货架"
 }

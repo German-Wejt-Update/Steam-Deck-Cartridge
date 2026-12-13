@@ -315,5 +315,14 @@
   "manager.copy": "コピー",
   "manager.copied": "コピーしたゲーム: {n}",
   "manager.already": "既にドライブにあります",
-  "manager.clash": "ゲームはすでにドライブにあります — 移動とコピーはできません"
+  "manager.clash": "ゲームはすでにドライブにあります — 移動とコピーはできません",
+  "prompt.done": "完了",
+  "btn.removed_games": "削除したゲーム: {n} → 元に戻す",
+  "manager.confirm_tiles": "Steamのショートカットとプレイ時間も削除されます。",
+  "gone.title": "ドライブからすべてのゲームが消えました（{n}）。ライブラリから削除しますか？",
+  "gone.body": "フォルダー「{folder}」が空か名前が変更されています。名前を変えた場合は元に戻すとゲームが戻ります。",
+  "gone.no": "いいえ",
+  "gone.remove": "削除",
+  "settings.shelf_refresh": "カード交換後に棚を更新",
+  "settings.shelf_refresh_hint": "プラグインがゲームを非表示・表示したとき、Steamホームの棚を静かに再描画します"
 }
