@@ -3,7 +3,7 @@
 // с геймпада. Перекрашиваем их CSS ТОЛЬКО внутри корня .cartridge-root: каждое правило начинается с него,
 // глобальные стили Steam не меняются. @font-face — свои имена семейств (Cartridge*), со Steam не пересекаются.
 import { DialogButton, Focusable, gamepadDialogClasses as gd, Navigation, quickAccessControlsClasses as qa } from "@decky/ui";
-import { ReactNode, RefObject, useEffect, useRef, useState } from "react";
+import { createContext, ReactNode, RefObject, useContext, useEffect, useRef, useState } from "react";
 import { mounted, unmounted } from "./answer";
 import { sideMenuOpen } from "./steam";
 import { FONT_FACES } from "./fonts.gen";
@@ -17,17 +17,40 @@ export { C };
 // <style> внутри корня: работает в любом окне Steam, где отрисован корень, и исчезает вместе с ним.
 // 0.2.5: своей прокрутки нет (scroll.ts 0.2.4 убран) — прокручивает только Steam (см. ScrollGroup и
 // scroll-margin в style.ts).
-export function Root(props: { children: ReactNode; screen?: boolean; fixed?: boolean }) {
+export function Root(props: { children: ReactNode; screen?: boolean; fixed?: boolean; embedded?: boolean }) {
   // 0.3.18: fixed — экран с кнопками внизу (окно не прокручивается целиком; прокручивается список над кнопками,
   // снизу место под строку подсказок Steam). Без fixed — как раньше.
+  // 0.4.0: внутри родной строки вкладок Steam контейнер без своей высоты — «100%» схлопывал рамку. Высота меряется:
+  // от верха рамки до низа окна Steam (и при смене размера окна).
+  const embRef = useRef<HTMLDivElement>(null);
+  const [embH, setEmbH] = useState<number | string>("calc(100vh - 120px)");
+  useEffect(() => {
+    if (!props.embedded) return;
+    const el = embRef.current; const win = el?.ownerDocument?.defaultView;
+    if (!el || !win) return;
+    // 0.4.0 (живая проверка 14.12): низ — не окно, а область прокрутки вкладок Steam (_TabContentsScroll, она на 40 px
+    // короче окна: снизу подсказки). Рамка выше неё — Steam прокручивал её при переходе фокуса («окно двигается»).
+    const fit = () => {
+      let a: HTMLElement | null = el.parentElement;
+      while (a && !/auto|scroll/.test(win.getComputedStyle(a).overflowY)) a = a.parentElement;
+      const bottom = a ? a.getBoundingClientRect().top + a.clientHeight - (parseFloat(win.getComputedStyle(a).paddingBottom) || 0)
+                       : win.innerHeight;
+      setEmbH(Math.max(200, Math.floor(bottom - el.getBoundingClientRect().top) - 2));   // −2: дробные пиксели Steam
+    };
+    fit();
+    win.addEventListener("resize", fit);
+    return () => win.removeEventListener("resize", fit);
+  }, [props.embedded]);
   const screen = props.fixed
-    ? { marginTop: 40, height: "calc(100% - 40px)", overflow: "hidden" as const, padding: "16px 24px 64px",
+    ? { marginTop: props.embedded ? 0 : 40, height: props.embedded ? embH : "calc(100% - 40px)", overflow: "hidden" as const,
+        // 0.4.0 (владелец): во вкладках — на весь экран, место только под строку вкладок сверху и подсказки снизу
+        padding: props.embedded ? "4px 12px 8px" : "16px 24px 64px",   // во вкладках подсказки Steam уже вне области
         boxSizing: "border-box" as const, display: "flex", flexDirection: "column" as const }
     : props.screen
     ? { marginTop: 40, height: "calc(100% - 40px)", overflowY: "auto" as const, padding: "16px 24px" }
     : {};
   return (
-    <div className={ROOT} style={screen}>
+    <div className={ROOT} style={screen} ref={props.embedded ? embRef : undefined}>
       <style>{FONT_FACES + "\n" + css(gd as any, qa as any)}</style>
       {props.children}
     </div>
@@ -174,7 +197,8 @@ export function Console(props: { items: LogItem[]; tail?: string }) {
 // 0.3.24: onStep — на странице открыт внутренний шаг (подтверждение, QR…): «Назад» закрывает его и возвращает true.
 type ScreenProps = { title: string; kicker?: string; side?: ReactNode; children: ReactNode; footer?: ReactNode;
                      onClose?: () => void; auto?: boolean; note?: ReactNode; onStep?: () => boolean;
-                     rowNav?: boolean };
+                     rowNav?: boolean; bare?: boolean };
+// 0.4.0 bare — без нижней полосы (подвала) рамки: экран сам раскладывает своё место (карточка «Обложек»).
 // 0.3.24 rowNav (решение владельца 09.12.2026, только «Менеджер игр»): проба — Steam видит страницу одним столбиком,
 // «влево» / «вправо» между колонкой и списком ему некуда. С rowNav рамка страницы — ряд Steam (flow-children
 // "row"): колонка | правая часть (столбик: список и кнопки). Влево / вправо Steam делает сам, без обработчиков.
@@ -189,8 +213,10 @@ const COL_NAV = { "flow-children": "column" } as any;
 // предыдущий маршрут игрового режима — меню быстрого доступа оставалось закрытым. Фокус в панели — как раньше.
 const DECKY_TAB = 999;                              // QuickAccessTab.Decky (@decky/ui)
 export const origin = { panel: false };             // go(): страница открыта кнопкой панели
+// 0.4.0: уйти со страницы на панель, как B: сначала «назад» Steam, потом панель (сразу открытая — терялась)
+export const leaveToPanel = () => { Navigation.NavigateBack(); window.setTimeout(() => toPanel(), 0); };
 export const toPanel = () => { try { Navigation.OpenQuickAccessMenu(DECKY_TAB as any); } catch { /* нет API */ } };
-function useCancel(onClose?: () => void, onStep?: () => boolean, fromPanel = false) {
+function useCancel(onClose?: () => void, onStep?: () => boolean, fromPanel = false, inTabs = false) {
   const ref = useRef<HTMLDivElement>(null);
   const step = useRef(onStep);
   step.current = onStep;
@@ -199,12 +225,14 @@ function useCancel(onClose?: () => void, onStep?: () => boolean, fromPanel = fal
     if (!el) return;
     const f = (e: Event) => {
       if (step.current?.()) { e.stopPropagation(); e.preventDefault(); return; }   // шаг внутри страницы
+      if (inTabs) return;                             // 0.4.0: во вкладках «назад» — одно место, экран вкладок (ManagerTabs)
+      (e as any).cartBack = true;                     // 0.4.0: «назад» уже обработан страницей (ManagerTabs не повторяет)
       onClose?.();
       if (fromPanel) window.setTimeout(toPanel, 0);   // назад уходит сам Steam, затем — панель
     };
     el.addEventListener("vgp_oncancel", f);
     return () => el.removeEventListener("vgp_oncancel", f);
-  }, [onClose, fromPanel]);
+  }, [onClose, fromPanel, inTabs]);
   return ref;
 }
 const back = (onClose?: () => void, onStep?: () => boolean, fromPanel = false) => () => {
@@ -229,7 +257,7 @@ const EDGE = { ...QUIET_FOCUS, style: { height: 2, flex: "none" } } as any;
 
 export function Screen(props: ScreenProps) {
   const [fromPanel] = useState(() => origin.panel);   // запомнить при открытии: следующая страница его сменит
-  const ref = useCancel(props.onClose, props.onStep, fromPanel);
+  const ref = useCancel(props.onClose, props.onStep, fromPanel, useContext(TabsCtx));
   const box = useRef<HTMLDivElement>(null);
   useAutoWindow(props.auto, box);
   if (props.footer) return <FixedScreen {...props} cancelRef={ref} boxRef={box} fromPanel={fromPanel} />;
@@ -264,29 +292,41 @@ export function Screen(props: ScreenProps) {
 
 // 0.3.18 (эскиз «внешний накопитель»): тот же экран, но кнопки (footer) закреплены внизу над строкой подсказок
 // Steam и видны всегда; заголовок и список прокручиваются над ними.
+// 0.4.0 (решение владельца 13.12.2026): «Менеджер игр» — три вкладки на РОДНОЙ строке вкладок Steam (Tabs из @decky/ui):
+// значки L1 / R1 и переключение бамперами — её, своих значков и обработчиков бамперов нет. TabsCtx — только флаг
+// «экран внутри вкладки»: рамка встаёт под строку Steam (без своего отступа сверху), разметка внутри — прежняя.
+export const TAB_IDS = ["games", "covers", "drives"] as const;
+export type TabId = typeof TAB_IDS[number];
+export const TabsCtx = createContext<boolean>(false);
+
 function FixedScreen(props: ScreenProps & { cancelRef: RefObject<HTMLDivElement>; boxRef: RefObject<HTMLDivElement>; fromPanel: boolean }) {
+  const tabs = useContext(TabsCtx);
   const Box: any = props.rowNav ? Focusable : "div";
   const Col: any = props.rowNav ? Focusable : "div";
   return (
-    <Root screen fixed>
+    <Root screen fixed embedded={tabs}>
       <div ref={props.cancelRef} style={{ display: "contents" }}>
-      <Focusable style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flex: "none" }}>
+      {/* 0.4.0 (владелец 13.12.2026, вариант 1): во вкладках строки «◀ CARTRIDGE» нет — её место занимает родная строка
+          вкладок Steam, рамка прежней высоты; назад — кнопкой B */}
+      {!tabs && <Focusable style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flex: "none" }}>
         <DialogButton style={{ width: 44, minWidth: 44, padding: 0 }} aria-label={t("btn.back")}
                       onClick={back(props.onClose, props.onStep, props.fromPanel)}>◀</DialogButton>
         <CartIcon size={24} />
         <span className="cart-pixel" style={{ fontSize: 12, color: C.accent }}>CARTRIDGE</span>
-      </Focusable>
-      <Box ref={props.boxRef} {...(props.rowNav ? ROW_NAV : {})} style={{ maxWidth: 1000, width: "100%", margin: "0 auto", background: C.bg, border: `4px solid ${C.accent}`,
-                    boxShadow: "8px 8px 0 #000000", display: "flex", flex: 1, minHeight: 0, boxSizing: "border-box" }}>
+      </Focusable>}
+      <Box ref={props.boxRef} {...(props.rowNav ? ROW_NAV : {})} style={{ maxWidth: tabs ? "none" : 1000, width: "100%", margin: "0 auto", background: C.bg, border: `4px solid ${C.accent}`,
+                    boxShadow: "8px 8px 0 #000000", display: "flex", flex: 1, minHeight: 0, boxSizing: "border-box",
+                    position: "relative" }}>   {/* 0.4.0: опора для панели поверх экрана (памятка «Обложек»); вид не меняет */}
         {props.side && (
           <div style={{ width: 300, flex: "none", background: C.panel, borderRight: `4px solid ${C.line}`,
-                        padding: "32px 24px", boxSizing: "border-box", display: "flex", flexDirection: "column",
+                        padding: tabs ? "18px 22px" : "32px 24px",   /* 0.4.0: во вкладках — плотнее, всё влезает */
+                        boxSizing: "border-box", display: "flex", flexDirection: "column",
                         alignItems: "center", gap: 20, overflowY: "auto" }}>
             {props.side}
           </div>
         )}
         <Col {...(props.rowNav ? COL_NAV : {})} style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
-          <div className="cart-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "28px 32px 12px",
+          <div className="cart-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: tabs ? "18px 28px 14px" : "28px 32px 12px",
                                                 display: "flex", flexDirection: "column", gap: 6 }}>
             {!props.rowNav && <Focusable {...EDGE} />}
             {props.kicker && <div style={{ color: C.accent, fontWeight: 700, fontSize: 14, letterSpacing: 1 }}>{props.kicker}</div>}
@@ -294,10 +334,10 @@ function FixedScreen(props: ScreenProps & { cancelRef: RefObject<HTMLDivElement>
             {props.children}
             {!props.rowNav && <Focusable {...EDGE} />}   {/* §11: в «Менеджере» (rowNav) невидимых точек нет */}
           </div>
-          <div style={{ flex: "none", padding: "14px 32px 18px", borderTop: `4px solid ${C.line}`, background: C.bg }}>
+          {!props.bare && <div style={{ flex: "none", padding: "14px 32px 18px", borderTop: `4px solid ${C.line}`, background: C.bg }}>
             {props.note && <div className="cart-note-footer" style={{ color: C.dim, fontSize: 13, lineHeight: "18px", marginBottom: 10 }}>{props.note}</div>}
             {props.footer}
-          </div>
+          </div>}
         </Col>
       </Box>
       </div>

@@ -58,6 +58,22 @@ def approve(data_dir, uuid, now=None) -> bool:
     if len(ok) >= MAX_DRIVES:
         raise ValueError("too many drives")
     ok[uuid] = int(time.time() if now is None else now)
+    _write(data_dir, ok)
+    return True
+
+
+def revoke(data_dir, uuid) -> bool:
+    """0.4.0 «Забыть накопитель» (решение владельца 13.12.2026): согласие на этот накопитель снимается — при следующей
+    вставке спросим заново, как у нового. → True, если было."""
+    ok = approved(data_dir)
+    if uuid not in ok:
+        return False
+    del ok[uuid]
+    _write(data_dir, ok)
+    return True
+
+
+def _write(data_dir, ok):
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".drives-", dir=data_dir)       # только своя папка данных
     try:
@@ -70,7 +86,6 @@ def approve(data_dir, uuid, now=None) -> bool:
         if os.path.exists(tmp):
             os.unlink(tmp)                                             # свой недописанный файл в своей папке
         raise
-    return True
 
 
 def split(cards, data_dir):

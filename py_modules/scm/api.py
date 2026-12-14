@@ -12,6 +12,7 @@ import time
 
 from . import accounts as acc_mod
 from . import cards as cards_mod
+from . import covers
 from . import cuefix
 from . import db as db_mod
 from . import drives
@@ -45,6 +46,7 @@ class Backend:
         # 0.3.21 (решение пользователя 05.12.2026): «не сейчас» и снятые галочки — СВОИ у каждого аккаунта,
         # ключ snooze_key(карта, аккаунт); действуют до следующей вставки (ID монтирования), как раньше.
         self.snoozed = {}                        # {snooze_key: ID монтирования}
+        self.quiet = {}                          # 0.4.0: {uuid: ID монтирования} — «Забыть» вставленного: в эту вставку не предлагать
         self.later = {}                          # 0.3.19: {snooze_key: (ID монтирования, {ключи игр})} — снятые галочки
         self.last_offers = None                  # последний расчёт «Найдены новые игры» (на каждой сверке)
         self.last_pc_unclear = {}                # 0.3.24: ПК-игры «непонятно, что запускать» (на каждой сверке)
@@ -393,6 +395,326 @@ class Backend:
             pass
         return len(q)
 
+    # --- 0.4.0 вкладка «Обложки» (CORE_LOGIC §7 «Ручная обложка»)
+    COVER_PREVIEW_MAX = 16 * 1024 * 1024               # превью в карточке — файл до 16 МБ (больше — только «есть»)
+
+    def _drive_art(self, c, rel, m=None):
+        """{вид: путь на накопителе} — обложки игры на накопителе: ПК — Proton/PC/Covers/<папка>, остальные — свой картридж."""
+        if folders.is_pc(rel):
+            return folders.pc_art(c["mount"], rel.split("/")[3])
+        m = m if m is not None else mf.read(c["mount"])[0]
+        for g in (m or {}).get("games", []):
+            if g["rom"] == rel:
+                return dict(g.get("art") or {})
+        return {}
+
+    def _cover_state(self, d, acc, c, rel, m=None):
+        e = d["cards"].get(c["uuid"], {}).get("games", {}).get(rel) or {"accounts": {}}
+        ent = e["accounts"].get(str(acc)) if acc else None
+        removed = bool(isinstance(ent, dict) and ent.get("removed"))
+        ids = db_mod.live_appids(ent) if ent and not removed else []
+        appid = ids[0] if ids else None
+        have = mf.find_art(self.env.steam_root, acc, appid) if appid else {}
+        drive = self._drive_art(c, rel, m)
+        src = db_mod.art_src(d, acc, appid) if appid else {}
+        kinds = {}
+        for k in covers.KINDS:
+            if k in have:
+                kinds[k] = "sgdb" if src.get(k) == "sgdb" else "user"
+            elif k in drive:
+                kinds[k] = "drive"
+        return appid, removed, have, drive, kinds
+
+    def covers_list(self, uuid):
+        """Все игры вставленного накопителя: имя, система, какие из 4 видов обложек есть (в Steam текущего аккаунта
+        или, если плитки нет, на накопителе). Только чтение."""
+        c = self._approved(uuid)
+        d = db_mod.load(self.env.db_path)
+        acc = acc_mod.current_account(self.env.steam_root)
+        m, _ = mf.read(c["mount"])
+        known = d["cards"].get(uuid, {}).get("games", {})
+        out = []
+        for g in self._manager_games(c):
+            rel = g["rom"]
+            name = (known.get(rel) or {}).get("name") or g["name"]
+            if g["system"] == "pc":
+                name = db_mod.pc_default_name(rel, name)
+            appid, removed, _h, _d, kinds = self._cover_state(d, acc, c, rel, m)
+            out.append({"rel": rel, "name": name, "system": g["system"], "appid": appid, "removed": removed,
+                        "kinds": kinds})
+        out.sort(key=lambda e: (e["system"] == "pc", e["name"].lower()))
+        return {"uuid": uuid, "label": c["label"], "external": drives.is_external(c), "games": out}
+
+    def cover_card(self, uuid, rel):
+        """Карточка игры: по каждому виду — источник и превью (base64, до COVER_PREVIEW_MAX), анимация, размер."""
+        import base64
+        c = self._approved(uuid)
+        rel = mf.safe_rel(rel)
+        d = db_mod.load(self.env.db_path)
+        acc = acc_mod.current_account(self.env.steam_root)
+        appid, removed, have, drive, kinds = self._cover_state(d, acc, c, rel)
+        out = {}
+        for k in covers.KINDS:
+            path = have.get(k) or (os.path.join(c["mount"], drive[k]) if k in drive else None)
+            item = {"src": kinds.get(k, "none")}
+            if path:
+                try:
+                    info = covers.probe(path)
+                    item.update(w=info["w"], h=info["h"], anim=info["anim"], size=info["size"])
+                    if info["size"] <= self.COVER_PREVIEW_MAX:
+                        with open(path, "rb") as f:
+                            item["b64"] = base64.b64encode(f.read()).decode()
+                        item["mime"] = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}[info["type"]]
+                except (OSError, ValueError):
+                    pass
+            out[k] = item
+        return {"rel": rel, "appid": appid, "removed": removed, "kinds": out, "pc": folders.is_pc(rel),
+                "foreign": bool((mf.read(c["mount"])[0] or {}).get("deck_id") not in (None, self.settings.data["deck_id"]))}
+
+    def _cover_write_drive(self, c, rel, kind, data, ext):
+        """Запись ручной обложки на накопитель (по команде пользователя во вкладке «Обложки», §7).
+        ПК — Proton/PC/Covers/<папка>/<вид>.<ext> (другие файлы этого вида — заменяются); остальные — свой картридж
+        (.cartridge/art + запись в манифест этой Деки; картридж другой Деки — не трогаем → ""). → путь файла на накопителе."""
+        import hashlib
+        mount = c["mount"]
+        if folders.is_pc(rel):
+            folder = rel.split("/")[3]
+            d = mf.PC_COVERS + "/" + folder
+            p = mount
+            for part in d.split("/"):
+                p = os.path.join(p, part)
+                if os.path.islink(p):
+                    raise ValueError("link")
+            full = os.path.join(mount, d)
+            os.makedirs(full, exist_ok=True)
+            if not mf._inside(mount, full):
+                raise ValueError("outside")
+            mf._atomic_copy_bytes(data, os.path.join(full, "%s.%s" % (kind, ext)))
+            for n in os.listdir(full):
+                stem, e2 = os.path.splitext(n)
+                if stem == kind and e2.lower().lstrip(".") != ext and os.path.isfile(os.path.join(full, n)) \
+                        and not os.path.islink(os.path.join(full, n)):
+                    os.remove(os.path.join(full, n))
+            return "%s/%s.%s" % (d, kind, ext)
+        m, _ = mf.read(mount)
+        if m and mf.is_foreign(m, self.settings.data["deck_id"]):
+            return ""
+        games = [dict(g) for g in (m or {}).get("games", [])]
+        entry = next((g for g in games if g["rom"] == rel), None)
+        if entry is None:
+            g0 = db_mod.load(self.env.db_path)["cards"].get(c["uuid"], {}).get("games", {}).get(rel) or {}
+            entry = {"name": (g0.get("name") or os.path.basename(rel))[:mf.MAX_NAME], "system": mf.system_of(rel),
+                     "rom": rel, "art": {}}
+            games.append(entry)
+        dst = "%s/%s_%s.%s" % (mf.ART, hashlib.sha1(rel.encode()).hexdigest()[:16], kind, ext)
+        old = (entry.get("art") or {}).get(kind)
+        entry["art"] = dict(entry.get("art") or {}, **{kind: dst})
+        out = []
+        for g in games:
+            e = {"name": g["name"], "system": g["system"], "rom": g["rom"], "art": g.get("art") or {}}
+            if g.get("emulator"):
+                e["emulator"] = g["emulator"]
+            out.append(e)
+        manifest = {"version": mf.VERSION, "deck_id": self.settings.data["deck_id"], "card_uuid": c["uuid"], "games": out}
+        mf.write(mount, manifest, {dst: data})
+        if old and old != dst and mf.safe_rel(old) and old.startswith(mf.ART + "/"):
+            full = os.path.join(mount, old)
+            if mf._inside(mount, full) and os.path.isfile(full) and not os.path.islink(full):
+                os.remove(full)
+        return dst
+
+    def cover_set(self, uuid, rel, kind, path, force=False):
+        """«Выбрать файл»: проверка (картинка PNG/JPG/WebP/APNG, до 50 МБ, пропорции), запись на накопитель,
+        отметка «ручная» (art_user). → для фронтенда: base64 и ext для Steam (WebP — как png), appid (нет плитки —
+        None: только накопитель). Пропорции сильно не те и не force → {"ask": [w, h], "want": [W, H]}."""
+        import base64
+        if kind not in covers.KINDS:
+            raise ValueError("kind")
+        c = self._approved(uuid)
+        rel = mf.safe_rel(rel)
+        if not rel:
+            raise ValueError("rel")
+        info = covers.probe(str(path))
+        folder = os.path.dirname(os.path.realpath(str(path)))
+        if folder.startswith(os.path.expanduser("~")) and self.settings.data.get("cover_dir") != folder:
+            self.settings.data["cover_dir"] = folder                  # «запоминать последнюю папку» (только своя)
+            self.settings.save()
+        want = covers.aspect_off(kind, info["w"], info["h"])
+        if want and not force:
+            return {"ask": [info["w"], info["h"]], "want": list(want)}
+        with open(path, "rb") as f:
+            data = f.read(covers.MAX_USER_ART + 1)
+        if len(data) > covers.MAX_USER_ART or not mf.image_type(data):
+            raise ValueError("notimage")
+        ext = covers.ext_of(info)
+        with self._write_lock:
+            if self.writing or self.moving():
+                raise ValueError("busy")
+            self.writing = True
+        try:
+            on_drive = self._cover_write_drive(c, rel, kind, data, ext)
+        finally:
+            self.writing = False
+        d = db_mod.load(self.env.db_path)
+        if on_drive:
+            db_mod.set_art_user(d, uuid, rel, kind, True)
+        acc = acc_mod.current_account(self.env.steam_root)
+        appid, removed, _h, _dr, _k = self._cover_state(d, acc, c, rel)
+        db_mod.save(self.env.db_path, d)
+        src = self._user_token(c["mount"], on_drive) if on_drive else "user:steam|%d" % len(data)
+        return {"ok": True, "appid": appid, "removed": removed, "drive": bool(on_drive), "src": src, "anim": info["anim"],
+                "w": info["w"], "h": info["h"], "b64": base64.b64encode(data).decode(),
+                "ext": "png" if ext == "webp" else ext,
+                "mime": {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}[info["type"]]}
+
+    def cover_remove(self, uuid, rel, kind):
+        """«Убрать»: файл вида с накопителя (ПК — Proton/PC/Covers/<папка>/<вид>.*; остальные — свой картридж),
+        отметка «ручная». Обложку в Steam текущего аккаунта снимает фронтенд. → appid."""
+        if kind not in covers.KINDS:
+            raise ValueError("kind")
+        c = self._approved(uuid)
+        rel = mf.safe_rel(rel)
+        mount = c["mount"]
+        if folders.is_pc(rel):
+            full = os.path.join(mount, mf.PC_COVERS, rel.split("/")[3])
+            if os.path.isdir(full) and not os.path.islink(full) and mf._inside(mount, full):
+                for n in os.listdir(full):
+                    p = os.path.join(full, n)
+                    if os.path.splitext(n)[0] == kind and os.path.isfile(p) and not os.path.islink(p):
+                        os.remove(p)
+        else:
+            m, _ = mf.read(mount)
+            if m and not mf.is_foreign(m, self.settings.data["deck_id"]):
+                games = []
+                drop = None
+                for g in m["games"]:
+                    art = dict(g.get("art") or {})
+                    if g["rom"] == rel and kind in art:
+                        drop = art.pop(kind)
+                    e = {"name": g["name"], "system": g["system"], "rom": g["rom"], "art": art}
+                    if g.get("emulator"):
+                        e["emulator"] = g["emulator"]
+                    games.append(e)
+                if drop:
+                    mf.write(mount, {"version": mf.VERSION, "deck_id": self.settings.data["deck_id"],
+                                     "card_uuid": c["uuid"], "games": games}, {})
+                    full = os.path.join(mount, drop)
+                    if mf.safe_rel(drop) and drop.startswith(mf.ART + "/") and mf._inside(mount, full) \
+                            and os.path.isfile(full) and not os.path.islink(full):
+                        os.remove(full)
+        d = db_mod.load(self.env.db_path)
+        db_mod.set_art_user(d, uuid, rel, kind, False)
+        acc = acc_mod.current_account(self.env.steam_root)
+        appid = self._cover_state(d, acc, c, rel)[0]
+        if appid and acc:
+            db_mod.set_art_src(d, acc, appid, kind, "")
+        db_mod.save(self.env.db_path, d)
+        return {"ok": True, "appid": appid}
+
+    COVER_STUDIO = "https://github.com/German-Wejt-Update/CoverStudio"
+
+    def cover_info(self):
+        """QR на Cover Studio и папка, с которой открывать выбор файла: последняя (если есть) → ~/Pictures → ~/Downloads."""
+        from . import qr
+        home = os.path.expanduser("~")
+        start = self.settings.data.get("cover_dir") or ""
+        if not (start and os.path.isdir(start) and os.path.realpath(start).startswith(home)):
+            start = next((p for p in (os.path.join(home, "Pictures"), os.path.join(home, "Downloads")) if os.path.isdir(p)), home)
+        return {"qr": ["".join(map(str, row)) for row in qr.encode(self.COVER_STUDIO)[0]], "url": self.COVER_STUDIO,
+                "start": start}
+
+    def art_applied(self, items):
+        """Фронтенд поставил обложки в Steam текущего аккаунта: кто поставил (user / sgdb / card / family)."""
+        acc = self._account()
+        d = db_mod.load(self.env.db_path)
+        n = 0
+        for it in items or []:
+            if isinstance(it, dict) and isinstance(it.get("appid"), int) and it.get("kind") in covers.KINDS \
+                    and isinstance(it.get("src"), str) and (it["src"] in ("sgdb", "card", "family")
+                                                             or it["src"].startswith("user:") and len(it["src"]) <= 2200):
+                db_mod.set_art_src(d, acc, it["appid"], it["kind"], it["src"])
+                n += 1
+        db_mod.save(self.env.db_path, d)
+        return n
+
+    # --- 0.4.0 вкладка «Накопители»
+    def drives_list(self):
+        """Все накопители, которые знает плагин: вставлен ли, когда был последний раз, его игры (имя, система)."""
+        d = db_mod.load(self.env.db_path)
+        mounted = {c["uuid"]: c for c in cards_mod.env_cards(self.env)}
+        out = []
+        for u, meta in d["cards"].items():
+            c = mounted.get(u)
+            games, seen = [], set()
+            # 0.4.0 (владелец, п. 6): считать, как «Менеджер», — одна игра = одна строка: Game.cue и Game.bin.ecm одной игры
+            # (в базе могут быть обе записи с прежних версий) — одна игра (folders.game_key, CORE_LOGIC §5)
+            for rel, g in sorted(meta["games"].items(), key=lambda x: (x[0].lower().endswith(".ecm"), x[0])):
+                k = folders.game_key(rel)
+                if k in seen:
+                    continue
+                # 0.4.0 (живая проверка 14.12): вставлен — только то, что на нём лежит, как в «Менеджере» (запись базы о
+                # перенесённой / удалённой вручную игре не считается). Только чтение: одна проверка пути на игру.
+                if c and not os.path.exists(os.path.join(c["mount"], rel)):
+                    continue
+                seen.add(k)
+                pc = folders.is_pc(rel)
+                name = db_mod.pc_default_name(rel, g.get("name")) if pc else (g.get("name") or os.path.basename(rel))
+                games.append({"name": name[:mf.MAX_NAME], "system": "pc" if pc else mf.system_of(rel)})
+            games.sort(key=lambda x: x["name"].lower())
+            m = mf.read(c["mount"])[0] if c else None
+            out.append({"uuid": u, "label": meta.get("label", ""), "mounted": bool(c),
+                        "foreign": bool(m) and mf.is_foreign(m, self.settings.data["deck_id"]), "cartridge": bool(m),
+                        "external": drives.is_external(c) if c else meta.get("bus") == "usb",
+                        "last_seen": int(meta.get("last_seen") or 0), "count": len(games), "games": games[:200]})
+        out.sort(key=lambda x: (not x["mounted"], x["label"].lower(), x["uuid"]))
+        return out
+
+    def drive_forget(self, uuid, again=False):
+        """0.4.0 «Забыть накопитель» (вставленный или нет) и «Добавить заново» (again, только вставленный) — решение
+        владельца 13.12.2026, эскизы 6–9, CORE_LOGIC §7. Стирает всё, что плагин знает о накопителе: база (gone.forget_drive),
+        ответы окна, снятые галочки, «не сейчас», «скрыта вручную» его игр, источники обложек. Свои плитки — в очередь.
+        Перед этим — копия базы. Файлы на накопителе не трогаются.
+        «Забыть» вставленного — в эту вставку ничего не предлагаем (при следующей он новый); «Добавить заново» —
+        предлагаем сразу («Найден картридж» открывает фронтенд)."""
+        from . import gone as gone_mod
+        uuid = str(uuid)
+        mounted = {c["uuid"]: c for c in cards_mod.env_cards(self.env)}
+        if again and uuid not in mounted:
+            raise ValueError("unmounted")
+        d = db_mod.load(self.env.db_path)
+        gone_mod.backup_db(self.env, time.time())
+        q, ids = gone_mod.forget_drive(d, uuid)
+        db_mod.save(self.env.db_path, d)
+        for k in ("answers", "declined"):
+            self.settings.data.get(k, {}).pop(uuid, None)
+        fg = self.settings.data.setdefault("forgotten", {})     # 0.4.0: следующая вставка — окно «Найден картридж»
+        fg[uuid] = []
+        while len(fg) > 200:
+            fg.pop(next(iter(fg)))
+        self.settings.save()
+        for acc, s_ids in ids.items():
+            self.settings.unkeep_hidden(acc, sorted(s_ids))
+        for mem in (self.snoozed, self.later):
+            for k in [k for k in mem if newgames.snooze_uuid(k) == uuid]:
+                del mem[k]
+        self.quiet.pop(uuid, None)
+        if uuid in mounted and not again:
+            self.quiet[uuid] = mounted[uuid].get("mount_id", "")
+        if not again:                                   # согласие на внешний — тоже забыть (вставлен — когда вынут)
+            if uuid in mounted:
+                lst = self.settings.data.setdefault("revoke_later", [])
+                if uuid not in lst:
+                    lst.append(uuid)
+                    self.settings.save()
+            else:
+                drives.revoke(self.env.data_dir, uuid)
+        acc = acc_mod.current_account(self.env.steam_root)
+        return {"ok": True, "tiles": len(q), "now": sorted(a for x, a in q if str(x) == str(acc))}
+
+    def drive_reset(self, uuid):
+        """«Добавить заново» — только вставленный: то же, что «Забыть», и сразу «Найден картридж»."""
+        return self.drive_forget(uuid, again=True)
+
     def gone_answer(self, uuid, folder, remove):
         """0.3.26 (§7, в): окно «С накопителя пропали все игры (N)». «Нет» — до новой вставки не спрашиваем.
         «Убрать» — заново проверяем (вставлен, прочитан без ошибок, файлов нет) и убираем, как при тихой уборке."""
@@ -558,6 +880,10 @@ class Backend:
         items = self._vdf_items(account) if items is None else items     # 0.3.6: candidates читает vdf один раз
         if not items:
             return None
+        from . import gone as gone_mod
+        skip = gone_mod.ignored(db, account)              # 0.4.0: снимаемые «Забыть и добавить заново» — их уже нет
+        if skip:
+            items = [sc for sc in items if sc.get("appid") not in skip]
         cards = cards_mod.env_cards(self.env) if cards is None else cards
         for sc in items:
             if not sc["rom"]:
@@ -934,14 +1260,29 @@ class Backend:
     def _art_file_b64(self, path):
         import base64
         try:
-            if os.path.islink(path) or os.path.getsize(path) > mf.MAX_ART:
+            if os.path.islink(path) or os.path.getsize(path) > mf.MAX_COVER:
                 return None
             with open(path, "rb") as f:
-                data = f.read(mf.MAX_ART + 1)
+                data = f.read(mf.MAX_COVER + 1)
         except OSError:
             return None
         ext = mf.image_type(data)
-        return {"b64": base64.b64encode(data).decode(), "ext": ext} if ext and len(data) <= mf.MAX_ART else None
+        return {"b64": base64.b64encode(data).decode(), "ext": ext} if ext and len(data) <= mf.MAX_COVER else None
+
+    @staticmethod
+    def _user_token(mount, crel):
+        """0.4.0: версия ручной обложки на накопителе — «user:<путь>|<размер>|<время изменения>» (отметка источника)."""
+        try:
+            stt = os.stat(os.path.join(mount, crel))
+        except (OSError, ValueError):
+            return ""
+        return "user:%s|%d|%d" % (crel, stt.st_size, int(stt.st_mtime))
+
+    def _user_img(self, img):
+        """0.4.0: ручная обложка — и WebP (в т.ч. анимированный): Steam принимает его с расширением png."""
+        if isinstance(img, dict) and img.get("ext") == "webp":
+            return dict(img, ext="png")
+        return self._steam_ok(img)
 
     def _steam_ok(self, img):
         """Картинка, которую Steam примет (png/jpg); иначе None — берём следующий источник."""
@@ -992,15 +1333,29 @@ class Backend:
                         for a2, e2 in sorted(g2["accounts"].items()):
                             if a2 != acc and db_mod.live_appids(e2):
                                 others.append((a2, e2["appid"]))
+                user_k = db_mod.art_user(d, c["uuid"], rel)  # 0.4.0: ручные обложки этой игры на накопителе
                 for appid in ids:
                     have = mf.find_art(self.env.steam_root, acc, appid)
+                    srcmap = db_mod.art_src(d, acc, appid)
                     need_sgdb = []
                     for kind in self.STEAM_ART_KINDS:
-                        if kind in have or len(out) >= self.ART_BATCH or size >= self.ART_BATCH_BYTES:
+                        # 0.4.0 (§7 «Ручная обложка», владелец 13.12.2026): ручная с накопителя заменяет пустой вид или
+                        # ЛЮБУЮ обложку, которую поставил плагин (есть отметка источника); обложку без отметки (ручную
+                        # этого аккаунта) не трогаем никогда. Та же версия ручной уже стоит — не шлём снова.
+                        crel = (man.get(key) or {}).get("art", {}).get(kind) or pc_art.get(kind)
+                        utok = self._user_token(c["mount"], crel) if crel and kind in user_k else ""
+                        replace = kind in have and bool(utok) and bool(srcmap.get(kind)) and srcmap.get(kind) != utok
+                        if (kind in have and not replace) or len(out) >= self.ART_BATCH or size >= self.ART_BATCH_BYTES:
                             continue
                         img, src = None, ""
-                        crel = (man.get(key) or {}).get("art", {}).get(kind) or pc_art.get(kind)
-                        if crel and fresh(appid, kind, "card"):
+                        if utok and fresh(appid, kind, "user"):
+                            img, src = self._user_img(read_art_b64(c["mount"], crel)), utok
+                        if replace:
+                            if img:
+                                out.append({"appid": appid, "kind": kind, "b64": img["b64"], "ext": img["ext"], "src": src})
+                                size += len(img["b64"])
+                            continue
+                        if not img and crel and fresh(appid, kind, "card"):
                             img, src = self._steam_ok(read_art_b64(c["mount"], crel)), "card"
                         for a2, ap2 in others:
                             if img:
@@ -1043,7 +1398,21 @@ class Backend:
         r["card_art"] = any(g.get("art") for g in r["games"])
         return r
 
+    def revoke_pending(self):
+        """0.4.0: согласие «Забытого» вставленным внешнего накопителя снимается, когда его вынули."""
+        lst = self.settings.data.get("revoke_later") or []
+        if not lst:
+            return
+        here = {c["uuid"] for c in cards_mod.env_cards(self.env, approved_only=False)}
+        gone = [u for u in lst if u not in here]
+        for u in gone:
+            drives.revoke(self.env.data_dir, u)
+        if gone:
+            self.settings.data["revoke_later"] = [u for u in lst if u in here]
+            self.settings.save()
+
     def offers(self):
+        self.revoke_pending()
         self.last_offers = newgames.offers(self)
         self.last_pc_unclear = self.pc_unclear()
         return self.last_offers
@@ -1088,9 +1457,28 @@ class Backend:
             self.settings.keep_hidden(acc, ok)
         return len(ok)
 
+    def kept_shown(self, appids):
+        """0.4.0 (§7 СКРЫТО ПЛАГИНОМ): игра из «Оставить скрытыми» видна в Steam — пользователь сам её показал.
+        Отметка снимается: дальше она как обычная игра (скрывается при извлечении накопителя, показывается при вставке)."""
+        return self.settings.unkeep_hidden(self._account(), [int(x) for x in appids if isinstance(x, int)])
+
     def decline(self, uuid, rels):
         """«Добавить» со снятыми галочками: снятые больше не предлагать для этой карты и аккаунта."""
         self.settings.decline(uuid, self._account(), [mf.safe_rel(r) for r in rels if mf.safe_rel(r)])
+
+    def forgot_done(self, uuid, unpicked=None):
+        """0.4.0 (решение владельца 14.12.2026, CORE_LOGIC §7): окно «Найден картридж» забытого накопителя полностью
+        закончило и добавило хотя бы одну игру → пометка «забыт» для этого аккаунта снимается. Игры, с которых в окне
+        сняли галочки, семейный режим потом сам не добавляет: выбор в окне главнее (как «Добавить» со снятыми — decline).
+        «Не сейчас» / закрыли, ничего не добавив, — фронтенд сюда не приходит, пометка остаётся."""
+        acc = self._account()
+        uuid = str(uuid)
+        if not newgames.forgot_pending(self.settings, uuid, acc):
+            return False
+        rels = [mf.safe_rel(r) for r in (unpicked or []) if isinstance(r, str)]
+        if rels:
+            self.settings.decline(uuid, acc, [r for r in rels if r])
+        return newgames.forgot_done(self.settings, uuid, acc)
 
     def snooze(self, uuid, rels=None):
         """«Не сейчас»: не спрашивать про эту карту до следующей вставки (в памяти).
@@ -1338,6 +1726,7 @@ def frontend_state(rep, settings: Settings, offers=None, drives_waiting=None):
     st["tiles_remove"] = [] if st["observe"] else list(rep.get("tiles_remove") or [])
     st["gone_ask"] = [] if st["observe"] else list(rep.get("gone_ask") or [])
     st["shelf_refresh"] = bool(settings.data.get("shelf_refresh", True))
+    st["kept"] = sorted(settings.kept_hidden(acc0)) if (acc0 := rep.get("current_account")) else []   # 0.4.0
     # шаг 6: «Найдены новые игры». «Наблюдение» → только спрашивать, ничего не добавлять само (auto → ask).
     st["offers"] = [dict(o, mode="ask" if st["observe"] and o["mode"] == "auto" else o["mode"])
                     for o in (offers or []) if o["mode"] != "none"]
@@ -1373,8 +1762,8 @@ def read_art_b64(mount, rel):
             or not os.path.isfile(full) or os.path.islink(full):
         return None
     with open(full, "rb") as f:
-        data = f.read(mf.MAX_ART + 1)
+        data = f.read(mf.MAX_COVER + 1)
     ext = mf.image_type(data)
-    if len(data) > mf.MAX_ART or not ext:
+    if len(data) > mf.MAX_COVER or not ext:
         return None
     return {"b64": base64.b64encode(data).decode(), "ext": ext}

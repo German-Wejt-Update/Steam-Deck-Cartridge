@@ -81,6 +81,11 @@ export function css(gd: Classes, qa: Classes): string {
     `${R} .DialogButton.gpfocus,${R} .DialogButton:hover{border-color:transparent !important;color:${C.accent} !important;`
       + `background:${C.panel} !important;${focus}}`,
     `${R} .DialogButton:disabled,${R} .DialogButton.Disabled{opacity:.45 !important}`,
+    // 0.4.0 (владелец 14.12): выбранный по A накопитель — светло-зелёная подсветка. Своим правилом: общие правила кнопок
+    // выше с !important перебивали стиль на самой кнопке (рамка выбранного не была видна). Фокус Steam — по-прежнему
+    // оранжевая обводка (outline) поверх.
+    `${R} .DialogButton.cart-sel{border-color:#b8f08a !important;background:rgba(184,240,138,.16) !important;`
+      + `box-shadow:0 0 12px #b8f08a !important}`,
     `${R} .cart-primary{margin-right:4px}`,
     `${R} .cart-primary .DialogButton{background:${C.accent} !important;color:${C.bg} !important;border-color:${C.accent} !important;`
       + `box-shadow:4px 4px 0 ${C.deep} !important}`,

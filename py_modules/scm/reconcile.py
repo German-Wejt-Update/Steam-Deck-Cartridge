@@ -376,6 +376,7 @@ def primary_check(env: Env = None, save: bool = True) -> dict:
             current_items = items
         groups = {}                                   # (uuid, rel) → [(appid, name)] в порядке vdf
         skip_ids = db_mod.merging(db, a)              # сборка 1: копии, которые плагин убирает при слиянии
+        skip_ids = set(skip_ids) | gone_mod.ignored(db, a)   # 0.4.0: «Забыть и добавить заново» — снимаемые плитки
         for sc in items:
             if not sc["rom"] or sc["appid"] in skip_ids:
                 continue
@@ -424,6 +425,7 @@ def primary_check(env: Env = None, save: bool = True) -> dict:
         # 0.3.0: ярлык был в vdf и пропал → пользователь удалил его сам. Пустой vdf — не повод (Steam мог писать файл).
         if items:
             removed_now += db_mod.mark_removed(db, a, {sc["appid"] for sc in items})
+            gone_mod.prune(db, a, {sc["appid"] for sc in items})   # 0.4.0: уже убранные плитки — из очереди
         if os.path.isfile(path):
             db_mod.drop_merging(db, a, {sc["appid"] for sc in items})
 
