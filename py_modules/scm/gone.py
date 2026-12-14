@@ -167,10 +167,85 @@ def due(db, account, cards):
             bound.update(db_mod.live_appids(g["accounts"].get(str(account))))
     out = []
     for x in db.get(QUEUE, {}).get(str(account), []):
+        if x["appid"] in bound:
+            continue
+        if x.get("reset"):                             # 0.4.0 «Забыть накопитель» / «Добавить заново»: сразу, если не привязана
+            out.append(x["appid"])
+            continue
         m = mounted.get(x["uuid"])
-        if m and x["appid"] not in bound and absent(m, x["rel"]) is True:
+        if m and absent(m, x["rel"]) is True:
             out.append(x["appid"])
     return out
+
+
+RESET_GONE = "tiles_reset_gone"
+
+
+def ignored(db, account):
+    """0.4.0 «Забыть накопитель» / «Добавить заново»: плитки, которые плагин снимает (в очереди с reset) или уже снял, а Steam ещё
+    не переписал shortcuts.vdf. Сверка к карте их не привязывает, окно новых игр их не учитывает."""
+    acc = str(account)
+    out = {int(x["appid"]) for x in db.get(QUEUE, {}).get(acc, []) if x.get("reset")}
+    return out | {int(a) for a in db.get(RESET_GONE, {}).get(acc, [])}
+
+
+def forget_drive(db, uuid):
+    """0.4.0 «Забыть накопитель» / «Добавить заново» (решение владельца 13.12.2026, эскизы 6–9; CORE_LOGIC §7): вставленный
+    или нет. Стирает всё, что база знает о накопителе: его запись (игры, «удалена вами», имена), ожидания очереди,
+    отметки «ручная обложка». Свои плитки его игр (созданные / добавленные плагином) всех аккаунтов — в очередь
+    (текущий сразу, другие при входе); в очереди номера накопителя нет. Чужие плитки не трогаем (правило 4). Игра жива
+    на другом накопителе — её плитку не трогаем. Файлы на накопителе не трогаются.
+    → (queued [(account, appid)], {account: {appid, …}} — все AppID его игр, для «скрыта вручную» и источников обложек)"""
+    if uuid not in db["cards"]:
+        raise ValueError("unknown")
+    games = db["cards"][uuid]["games"]
+    keys_elsewhere = {folders.game_key(r) for u, c in db["cards"].items() if u != uuid for r in c["games"]}
+    queued, ids = [], {}
+    for rel, g in sorted(games.items()):
+        alive = folders.game_key(rel) in keys_elsewhere
+        for acc, e in g["accounts"].items():
+            if not isinstance(e, dict):
+                continue
+            mine = set(db_mod.live_appids(e)) | ({e["appid"]} if isinstance(e.get("appid"), int) else set())
+            if not alive:
+                ids.setdefault(str(acc), set()).update(mine)
+            if alive or e.get("removed"):
+                continue
+            own = db_mod.created(db, acc)
+            for appid in db_mod.live_appids(e):
+                if appid in own or (appid == e.get("appid") and e.get("added")):
+                    q = db.setdefault(QUEUE, {}).setdefault(str(acc), [])
+                    if not any(x["appid"] == appid for x in q):
+                        q.append({"appid": int(appid), "reset": True})
+                        del q[:-MAX_QUEUE]
+                        queued.append((str(acc), int(appid)))
+    for q in db.get(QUEUE, {}).values():               # прежние ожидания этого накопителя — тоже забыты
+        q[:] = [x for x in q if x.get("uuid") != uuid]
+    del db["cards"][uuid]
+    db.get("art_user", {}).pop(uuid, None)
+    for acc, s_ids in ids.items():
+        src = db.get("art_src", {}).get(acc)
+        for a in s_ids if src else ():
+            src.pop(str(a), None)
+    return queued, ids
+
+
+def prune(db, account, present):
+    """0.4.0 (живая проверка 0.3.26, шаг 7а): плитки аккаунта, которых уже нет в Steam (нет в его shortcuts.vdf), —
+    из очереди. Только по успешно прочитанному НЕпустому vdf (пустой — Steam мог писать файл). → сколько выброшено."""
+    if not present:
+        return 0
+    rg = db.get(RESET_GONE, {}).get(str(account))
+    if rg:
+        ids0 = {int(a) for a in present}
+        rg[:] = [a for a in rg if int(a) in ids0]      # Steam переписал vdf — помнить больше не нужно
+    q = db.get(QUEUE, {}).get(str(account))
+    if not q:
+        return 0
+    ids = {int(a) for a in present}
+    before = len(q)
+    q[:] = [x for x in q if x["appid"] in ids]
+    return before - len(q)
 
 
 def done(db, account, appids):
@@ -178,6 +253,11 @@ def done(db, account, appids):
     ids = {int(a) for a in appids}
     q = db.get(QUEUE, {}).get(str(account))
     if q is not None:
+        reset = [x["appid"] for x in q if x["appid"] in ids and x.get("reset")]
+        if reset:                                      # до перезаписи vdf Steam'ом — не привязывать снова
+            rg = db.setdefault(RESET_GONE, {}).setdefault(str(account), [])
+            rg.extend(a for a in reset if a not in rg)
+            del rg[:-MAX_QUEUE]
         q[:] = [x for x in q if x["appid"] not in ids]
     ph = db.get("plugin_hidden", {}).get(str(account))
     if ph is not None:

@@ -91,6 +91,7 @@ export interface ArtDeps {
   cardArt: (uuid: string, rel: string) => Promise<Img | null | { error: string }>;
   sgdbArt: (name: string, kinds: string[]) => Promise<Record<string, Img> | { error: string }>;
   setArtwork: (appid: number, b64: string, ext: string, type: number) => Promise<boolean>;
+  onApplied?: (it: { appid: number; kind: string; src: string }) => void;          // 0.4.0: отметка источника (§7)
 }
 const isImg = (x: unknown): x is Img => !!x && typeof x === "object" && "b64" in (x as object) && "ext" in (x as object);
 // 0.3.3: Steam принимает в SetCustomArtworkForApp только png/jpg (webp отвергает) — остальное не отправляем.
@@ -106,7 +107,9 @@ export async function applyArtwork(uuid: string, appid: number, g: { name: strin
     for (const [kind, rel] of Object.entries(g.art ?? {})) {
       if (!(kind in deps.kinds) || !steamExt(extOf(rel))) continue;          // webp с карты — не читаем и не шлём
       const a = await deps.cardArt(uuid, rel);
-      if (isImg(a) && steamExt(a.ext) && await deps.setArtwork(appid, a.b64, a.ext, deps.kinds[kind])) { done.add(kind); n++; }
+      if (isImg(a) && steamExt(a.ext) && await deps.setArtwork(appid, a.b64, a.ext, deps.kinds[kind])) {
+        done.add(kind); n++; deps.onApplied?.({ appid, kind, src: "card" });
+      }
     }
   }
   const missing = SGDB_KINDS.filter((k) => !done.has(k));
@@ -114,7 +117,9 @@ export async function applyArtwork(uuid: string, appid: number, g: { name: strin
     const r = await deps.sgdbArt(g.name, missing);
     if (r && !("error" in r)) {
       for (const [kind, img] of Object.entries(r)) {
-        if (kind in deps.kinds && missing.includes(kind) && isImg(img) && steamExt(img.ext) && await deps.setArtwork(appid, img.b64, img.ext, deps.kinds[kind])) n++;
+        if (kind in deps.kinds && missing.includes(kind) && isImg(img) && steamExt(img.ext) && await deps.setArtwork(appid, img.b64, img.ext, deps.kinds[kind])) {
+          n++; deps.onApplied?.({ appid, kind, src: "sgdb" });
+        }
       }
     }
   }
@@ -125,7 +130,9 @@ export async function applyArtwork(uuid: string, appid: number, g: { name: strin
 // (art_todo: картридж → семья на этом Деке → SteamGridDB), здесь — только поставить. Неизвестный вид — пропуск.
 export async function applyArtTodo(items: { appid: number; kind: string; b64: string; ext: string }[] | unknown,
                                    kinds: Record<string, number>,
-                                   setArtwork: (appid: number, b64: string, ext: string, type: number) => Promise<boolean>): Promise<{ ok: number; failed: number }> {
+                                   setArtwork: (appid: number, b64: string, ext: string, type: number) => Promise<boolean>,
+                                   // 0.4.0: кто поставил (user / sgdb / card / family) — для закона «Ручная обложка» (§7)
+                                   onApplied?: (it: { appid: number; kind: string; src: string }) => void): Promise<{ ok: number; failed: number }> {
   let ok = 0, failed = 0;
   if (!Array.isArray(items)) return { ok, failed };
   for (const it of items as { appid: number; kind: string; b64: string; ext: string }[]) {
@@ -134,7 +141,11 @@ export async function applyArtTodo(items: { appid: number; kind: string; b64: st
     if (!okShape) { failed++; continue; }
     if (!steamExt(it.ext)) continue;                                      // Steam не примет (webp) — не шлём
     try {
-      if (await setArtwork(it.appid, it.b64, it.ext, kinds[it.kind])) ok++; else failed++;
+      if (await setArtwork(it.appid, it.b64, it.ext, kinds[it.kind])) {
+        ok++;
+        const src = (it as { src?: unknown }).src;
+        if (onApplied && typeof src === "string") onApplied({ appid: it.appid, kind: it.kind, src });
+      } else failed++;
     } catch {
       failed++;
     }

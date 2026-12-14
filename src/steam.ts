@@ -283,3 +283,10 @@ export async function setArtwork(appid: number, base64: string, ext: string, ass
   await g.SteamClient.Apps.SetCustomArtworkForApp(appid, base64, ext, assetType);
   return true;
 }
+
+// 0.4.0 «Обложки» → «Убрать»: снять обложку вида с плитки текущего аккаунта (функция Steam). Нет API → false.
+export async function clearArtwork(appid: number, assetType: number): Promise<boolean> {
+  if (!has("SteamClient.Apps.ClearCustomArtworkForApp")) return false;
+  await g.SteamClient.Apps.ClearCustomArtworkForApp(appid, assetType);
+  return true;
+}
