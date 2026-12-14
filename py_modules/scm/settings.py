@@ -5,11 +5,9 @@ import os
 import tempfile
 import uuid as uuid_mod
 
-DEFAULTS = {"language": "steam", "family": False, "ask_foreign": True, "art_card": True, "shelf_refresh": True, "cover_dir": "", "revoke_later": [], "forgotten": {}, "sgdb": False,
+DEFAULTS = {"language": "steam", "family": False, "ask_foreign": True, "art_card": True, "shelf_refresh": True, "sgdb": False,
             "migrated": False, "observe": True, "deck_id": "", "answers": {}, "declined": {},
             "emu_manual": {}, "emu_wait": {}, "emu_asked": {}, "kept_hidden": {}}
-# 0.4.0 forgotten: {card_uuid: [account, …]} — «Забыть накопитель»: при следующей вставке он как новый и открывается окно
-# «Найден картридж» (и в семейном режиме); в списке — аккаунты, где игры с него уже добавлены снова (дальше — как обычно).
 # 0.3.24 kept_hidden: {account: [appid, …]} — «Оставить скрытыми» в окне «Скрытые игры» (как скрытые вручную):
 # больше не спрашиваем, плагин их сам не показывает никогда.
 # 0.3.3 emu_manual / emu_wait / emu_asked — ручной выбор эмулятора (см. emupick.py). Только на этом Деке.
@@ -105,16 +103,6 @@ class Settings:
     def kept_hidden(self, account):
         v = self.data["kept_hidden"].get(str(account), [])
         return {int(x) for x in v if isinstance(x, int)} if isinstance(v, list) else set()
-
-    def unkeep_hidden(self, account, appids):
-        """0.4.0: пользователь сам показал игру в Steam («Скрыто» → «Показать») — она больше не «скрыта вручную»."""
-        drop = {int(x) for x in appids}
-        cur = self.kept_hidden(account)
-        if not cur & drop:
-            return 0
-        self.data["kept_hidden"][str(account)] = sorted(cur - drop)
-        self.save()
-        return len(cur & drop)
 
     def keep_hidden(self, account, appids, limit=5000):
         cur = self.kept_hidden(account) | {int(x) for x in appids}

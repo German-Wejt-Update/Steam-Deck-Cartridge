@@ -26,14 +26,9 @@ MAX_DECLINED = 5000
 
 
 def is_own(manifest, db, uuid, deck_id) -> bool:
-    """Своя карта: картридж этой Деки (deck_id), уже известный базе. 0.4.0 (владелец 13.12.2026, замечание тестера):
-    и картридж этой Деки, которого в базе нет (карту переформатировали — номер новый, манифест вернули из резервной
-    копии, card_uuid в нём старый), — тоже своя, без лишних вопросов. Номер карты в манифесте для этого не важен."""
-    if mf.is_foreign(manifest, deck_id):
-        return False
     known = any(any(not e.get("removed") for e in g["accounts"].values())
                 for g in db["cards"].get(uuid, {}).get("games", {}).values())
-    return known or bool(manifest)
+    return known and not mf.is_foreign(manifest, deck_id)
 
 
 def candidates(backend, card, account, db=None, scan=None, cards=None, with_removed=False):
@@ -73,10 +68,6 @@ def candidates(backend, card, account, db=None, scan=None, cards=None, with_remo
     kw = backend._emu_kw()
     cards = cards_mod.env_cards(backend.env) if cards is None else cards
     items = backend._vdf_items(account)                         # 0.3.6: один раз, а не на каждую игру
-    if account:                                                 # 0.4.0: снятые «Забыть и добавить заново» — их нет
-        from . import gone as gone_mod
-        skip = gone_mod.ignored(db, account)
-        items = [sc for sc in items if sc.get("appid") not in skip] if skip else items
     # этап 11 (CORE_LOGIC §5): «у аккаунта уже есть ярлык на эту игру» — одно правило reconcile.game_shortcut, на
     # любом накопителе (вставленном или нет); бывший elsewhere_keys (только вставленные) в него вошёл.
     idx = reconcile.shortcut_index(db, account)
@@ -115,24 +106,6 @@ def candidates(backend, card, account, db=None, scan=None, cards=None, with_remo
                                          "missing": x["missing"]} for x in out])}
 
 
-def forgot_pending(settings, uuid, account) -> bool:
-    """0.4.0: накопитель забыт («Забыть накопитель»), а на этом аккаунте игры с него ещё не добавлены снова."""
-    f = settings.data.get("forgotten", {})
-    return uuid in f and str(account) not in f[uuid]
-
-
-def forgot_done(settings, uuid, account) -> bool:
-    """0.4.0 (решение владельца 14.12.2026, CORE_LOGIC §7): пометку «забыт» для аккаунта снимает ТОЛЬКО окно «Найден
-    картридж», когда оно полностью закончило и что-то добавило (api.forgot_done). Не по первой появившейся плитке:
-    пока окно открыто и добавляет, семейный режим этот накопитель не трогает (иначе — гонка «уже в библиотеке»)."""
-    f = settings.data.get("forgotten", {})
-    if uuid not in f or str(account) in f[uuid]:
-        return False
-    f[uuid].append(str(account))
-    settings.save()
-    return True
-
-
 def mode(settings, uuid, account, foreign) -> str:
     ans = settings.answer(uuid, account)
     if ans == "no":
@@ -168,10 +141,6 @@ def offers(backend, scan=None):
     for k in [k for k, (mid, _keys) in later_all.items() if now.get(snooze_uuid(k)) != mid]:
         del later_all[k]                                       # 0.3.19: то же для снятых галочек
     snoozed = {snooze_uuid(k) for k in backend.snoozed if k == snooze_key(snooze_uuid(k), acc)}   # 0.3.21: этого аккаунта
-    quiet = getattr(backend, "quiet", {})                      # 0.4.0 «Забыть накопитель» вставленного: до следующей вставки
-    for u in [u for u, mid in quiet.items() if now.get(u) != mid]:
-        del quiet[u]
-    cards = [c for c in cards if c["uuid"] not in quiet]       # ни окна, ни автодобавления, ни «Новые игры»
     db = db_mod.load(backend.env.db_path)
     out = []
     backend.last_removed = {}                                  # 0.3.26: «Удалённые вами: N → вернуть» в панели
@@ -197,10 +166,6 @@ def offers(backend, scan=None):
         addable = [g for g in sure if g["shortcut"] and folders.game_key(g["rom"]) not in was_waiting]
         ready = [g for g in sure if g["shortcut"] and folders.game_key(g["rom"]) in was_waiting]
         md = mode(backend.settings, c["uuid"], acc, r["foreign"])
-        # 0.4.0 (тестер 0.4.0, п. 7): забытый накопитель — при следующей вставке окно «Найден картридж», и в семейном
-        # режиме (автодобавление по тому же набору игр фронтенд в этом сеансе уже делал и повторно не запускал)
-        if forgot_pending(backend.settings, c["uuid"], acc) and md == "auto":
-            md = "ask"
         if md == "ask" and c["uuid"] in snoozed:              # только эта же вставка и этот аккаунт (см. выше)
             md = "snoozed"
         asked = emupick.asked(backend.settings, c["uuid"], acc)

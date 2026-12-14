@@ -8,10 +8,9 @@
 // «Ваш USB-накопитель»; «с карты» / «с накопителя»; про обложки — с карты, если они там есть (и включено), иначе
 // SteamGridDB (если включено), иначе ни слова. Фокус по умолчанию — «Все / ничего»; кнопки закреплены внизу.
 import { DialogButton, Focusable, Navigation, ToggleField } from "@decky/ui";
-import { noteArt } from "../artsrc";
 import { addEventListener, removeEventListener } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
-import { cardArt, claimAdd, forgotDone, markCreated, sgdbArt, ForeignGame, forgetRemoved, getSettings, isErr, newGames, registerShortcut, releaseClaim, remember, selected, snooze } from "../backend";
+import { cardArt, claimAdd, markCreated, sgdbArt, ForeignGame, forgetRemoved, getSettings, isErr, newGames, registerShortcut, releaseClaim, remember, selected, snooze } from "../backend";
 import { promptKeys, PromptKeys } from "../drive";
 import { t } from "../i18n";
 import { applyArtwork, ArtDeps, ensureShortcut, LibraryDeps } from "../library";
@@ -21,7 +20,7 @@ import { addShortcut, ART_TYPE, currentAccount, removeShortcut, setArtwork } fro
 const deps: LibraryDeps = { addShortcut, register: registerShortcut, forgetRemoved, account: currentAccount,
                             claim: claimAdd, release: releaseClaim, removeShortcut,
                             created: (id: number) => markCreated(id, currentAccount()) };
-const artDeps: ArtDeps = { kinds: ART_TYPE, cardArt, sgdbArt, setArtwork, onApplied: (m) => noteArt(m) };
+const artDeps: ArtDeps = { kinds: ART_TYPE, cardArt, sgdbArt, setArtwork };
 import { BigCart, BigUsb, C, Label, Note, Screen } from "../ui";
 import { answer } from "../answer";
 // 0.3.18: фокус по умолчанию — «Все / ничего» (случайное A только переключит галочку). Свойство узла навигации Steam.
@@ -69,9 +68,7 @@ export default function Prompt() {
     if (on) s.add(rom); else s.delete(rom);
     setPicked(s);
   };
-  // 0.4.0 (владелец 13.12.2026, замечание тестера): «Все» = все показанные игры, включая «удалена вами» (кроме
-  // ждущих эмулятор). При открытии удалённые по-прежнему без галочки — вернуть их можно только явным выбором.
-  const usable = games.filter((g) => !g.needs_emulator);
+  const usable = games.filter((g) => !g.needs_emulator && !g.removed);   // «Все» не возвращает удалённые вручную
   const allOn = usable.length > 0 && usable.every((g) => picked.has(g.rom));
 
   const add = async () => {
@@ -102,9 +99,6 @@ export default function Prompt() {
         await applyArtwork(selected.uuid, appid, g, st, artDeps);          // карта → SteamGridDB (шаг 8)
       }
       if (keepAll) await remember(selected.uuid, "yes");
-      // 0.4.0 (решение владельца 14.12.2026, CORE_LOGIC §7): забытый накопитель — пометку снимает только окно, когда
-      // всё добавлено; снятые галочки семейный режим потом сам не добавит. Ничего не добавили — пометка остаётся.
-      if (n + linked > 0) await forgotDone(selected.uuid, games.filter((g) => !picked.has(g.rom)).map((g) => g.rom));
       setMsg(t("prompt.added_full", { n, linked, skipped }));
       finish();
     } finally {

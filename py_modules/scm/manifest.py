@@ -18,7 +18,6 @@ MAX_MANIFEST = 1024 * 1024
 MAX_GAMES = 2000
 MAX_NAME = 200
 MAX_ART = 8 * 1024 * 1024
-MAX_COVER = 50 * 1024 * 1024    # 0.4.0: файл обложки (в т.ч. ручной, анимированной) — до 50 МБ; SteamGridDB — по-прежнему MAX_ART
 ART_KINDS = {"grid_p": "p", "grid": "", "hero": "_hero", "logo": "_logo", "icon": "_icon"}   # как в userdata/grid
 from . import db as db_mod                             # noqa: E402  (0.3.26: имя ПК-игры)
 from . import emulators as emu_mod                     # noqa: E402  (белый список систем и эмуляторов — в одном месте)
@@ -101,7 +100,7 @@ def find_art(steam_root, account, appid):
     for kind, suf in ART_KINDS.items():
         for ext in ("png", "jpg", "jpeg", "webp"):
             p = os.path.join(grid, "%d%s.%s" % (appid, suf, ext))
-            if os.path.isfile(p) and os.path.getsize(p) <= MAX_COVER:
+            if os.path.isfile(p) and os.path.getsize(p) <= MAX_ART:
                 out[kind] = p
                 break
     return out
@@ -226,11 +225,11 @@ def write(mount, manifest, files):
                 continue
             pc_dirs.add(os.path.dirname(dst))
         if isinstance(src, bytes):                                   # уже в памяти (SteamGridDB, шаг 8)
-            data = src[:MAX_COVER + 1]
+            data = src[:MAX_ART + 1]
         else:
             with open(src, "rb") as f:
-                data = f.read(MAX_COVER + 1)
-        if len(data) > MAX_COVER or not image_type(data):
+                data = f.read(MAX_ART + 1)
+        if len(data) > MAX_ART or not image_type(data):
             raise ValueError("not an image")
         blobs.append((os.path.join(mount, dst), data))
     text = json.dumps(manifest, ensure_ascii=False, indent=1).encode()
@@ -293,7 +292,7 @@ def read(mount):
             ap = safe_rel(ap)
             full = os.path.join(mount, ap) if ap else ""
             if kind in ART_KINDS and ap.startswith(ART + "/") and _inside(mount, full) and os.path.isfile(full) \
-                    and os.path.getsize(full) <= MAX_COVER:
+                    and os.path.getsize(full) <= MAX_ART:
                 with open(full, "rb") as f:
                     if image_type(f.read(16)):
                         art[kind] = ap

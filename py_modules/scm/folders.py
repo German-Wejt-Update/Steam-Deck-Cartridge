@@ -198,7 +198,7 @@ def pc_art(mount, name):
     if not _no_links(mount, d) or not os.path.isdir(os.path.join(mount, d)):
         return out
     for kind in PC_ART_KINDS:
-        for ext in ("png", "jpg", "jpeg", "PNG", "JPG", "JPEG", "webp", "WEBP"):   # 0.4.0: и WebP (ручные обложки)
+        for ext in ("png", "jpg", "jpeg", "PNG", "JPG", "JPEG"):
             rel = "%s/%s.%s" % (d, kind, ext)
             full = os.path.join(mount, rel)
             if mf.safe_rel(rel) and os.path.isfile(full) and not os.path.islink(full) and mf._inside(mount, full):

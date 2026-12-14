@@ -4,15 +4,14 @@
 // строго ПЕРЕНЕСТИ · Отмена · УДАЛИТЬ. Перенос: копия → сверка хэшей → на место → только потом удаление исходника
 // (бэкенд). Удаление — отдельное подтверждение со списком игр. Один накопитель или «Наблюдение» — «Перенести»
 // недоступно, «Удалить» работает. Ход переноса — раз в секунду и только пока перенос идёт и окно открыто.
-import { DialogButton, Focusable, ToggleField } from "@decky/ui";
+import { DialogButton, Focusable, Navigation, ToggleField } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import { addEventListener, removeEventListener } from "@decky/api";
 import { cardsInfo, isErr, managerCancel, managerCopy, managerDelete, ManagerList, managerList, managerMove, managerPlanDelete, managerStatus,
          MoveStatus, selected } from "../backend";
 import { t } from "../i18n";
 import { afterDrives, driveKey } from "../mgrdrives";
-import { C, Label, Note, Primary, Screen, leaveToPanel, sizeFine, WriteBusy } from "../ui";
-import { focusKeepTop } from "../listtop";
+import { C, Label, Note, Primary, Screen, sizeFine, toPanel, WriteBusy } from "../ui";
 import { runningAppId } from "../steam";
 import { QUIET_FOCUS, ROOT } from "../style";
 import { ProgressMode, ProgressWindow } from "../progress";
@@ -96,15 +95,7 @@ export default function Manager() {
     load(srcRef.current);
   };
   useEffect(() => { managerStatus().then((s) => { if (s.state === "copy" || s.state === "install") poll(); }); }, []);
-  // 0.4.0: открыт без выбранного накопителя (плагин перезагрузился при открытом экране) — берём вставленный, как кнопка
-  // панели; пустой номер в бэкенд не шлём (иначе «card not mounted»)
-  useEffect(() => {
-    if (src) { load(src); return; }
-    cardsInfo().then((c) => {
-      const u = isErr(c) ? "" : c.find((x) => x.approved !== false)?.uuid ?? "";
-      if (u) { selected.uuid = u; setSrc(u); } else setErr("no_drive");   // 0.4.0 п. 7в: без накопителя — «Вставьте накопитель»
-    });
-  }, [src]);
+  useEffect(() => { load(src); }, [src]);
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
   // 0.3.25 (владелец 12.12.2026): вставили / вынули накопитель при открытом «Менеджере» — список обновляется сам,
   // по событию сверки бэкенда (без своего опроса); логика — mgrdrives.ts
@@ -188,25 +179,13 @@ export default function Manager() {
     setPicked(new Set());
     load(src);
   };
-  // идёт перенос — прервать; подтверждение — закрыть; 0.4.0 (владелец 14.12): отмечены игры — снять отметки и остаться;
-  // иначе — назад, как B (сначала уходит Steam, потом панель: сразу открытая панель терялась → «на главный экран»)
-  const cancel = () => {
+  const cancel = () => {                          // идёт перенос — прервать; подтверждение — закрыть; иначе — назад
     if (busy) { managerCancel(); return; }
     if (ask) { setAsk(null); return; }
-    if (picked.size) { setPicked(new Set()); setDone(""); return; }
-    leaveToPanel();
+    Navigation.NavigateBack(); toPanel();
   };
 
-  // 0.4.0 (владелец 14.12): большого белого заголовка нет — только маленький жёлтый «Менеджер игр»; список сразу под ним.
-  // Фокус по умолчанию — на первой игре списка (не на неактивной «Перенести»): один раз, когда список пришёл.
-  // Тот же приём, что «вправо» из колонки (toList, с 0.3.24): только фокус, ничего не нажимается.
-  const listRef = useRef<HTMLSpanElement>(null);
-  const focused = useRef(false);
-  useEffect(() => {
-    if (!l || focused.current) return;
-    const el = listRef.current?.parentElement?.querySelector("[tabindex], .DialogButton") as HTMLElement | null;
-    if (el) { focused.current = true; focusKeepTop(el); }
-  }, [l]);
+  const title = l && target ? t(`manager.dir_${l.external ? "usb" : "sd"}_${target.external ? "usb" : "sd"}`) : t("manager.title");
   // 0.3.24: левая колонка — своя группа фокуса; Steam не ищет вправо за её пределами. «Вправо» → первая игра
   // списка (нет игр — первая кнопка внизу). Только фокус, ничего не нажимается.
   const toList = (e: any) => {
@@ -281,7 +260,7 @@ export default function Manager() {
   );
 
   return (
-    <Screen kicker={t("manager.title")} title="" side={side} note={done || undefined} footer={footer} rowNav
+    <Screen kicker={t("manager.title")} title={title} side={side} note={done || undefined} footer={footer} rowNav
             onStep={() => { if (!ask) return false; setAsk(null); return true; }}>
       {busy && <WriteBusy moving />}
       {busy && (
@@ -293,10 +272,9 @@ export default function Manager() {
                                        name={nameOf(job.rels?.[Math.min(job.moved ?? 0, (job.rels?.length ?? 1) - 1)] ?? "")} />}
       {delRun && <ProgressWindow mode="delete" done={delRun.moved} total={delRun.total}
                                  name={[...names.current.values()][Math.min(delRun.moved, delRun.total - 1)] ?? ""} />}
-      {err && <Note>{err === "no_drive" ? t("covers.no_drives") : t("error.generic", { code: err })}</Note>}
+      {err && <Note>{t("error.generic", { code: err })}</Note>}
       {l && (
         <Focusable className="cart-mgr-list" {...LIST_NAV} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <span ref={listRef} style={{ display: "none" }} />{/* метка: от неё — первая игра (фокус по умолчанию) */}
           <Label>{t("manager.emu")}</Label>
           <Focusable {...LIST_NAV} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {emu.length ? emu.map(row) : none}

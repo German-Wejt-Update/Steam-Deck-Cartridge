@@ -128,22 +128,13 @@ An emulator game has a "player" — the emulator, and Cartridge knows which one 
 </details>
 
 ### 🗂 Game Manager
-**Game Manager** (the button under **Make cartridge**, always there — even with no drive inserted) has three tabs, switched with **L1 / R1**: **GAME MANAGEMENT**, **COVERS** and **DRIVES**.
-
-**GAME MANAGEMENT** moves games between a card and a USB drive, copies them — for example onto a friend's flash drive — and deletes them.
+**Game Manager** (the button under **Make cartridge**) moves games between a card and a USB drive, copies them — for example onto a friend's flash drive — and deletes them.
 - Choose **From** and **To**, tick the games (emulator games and PC games are listed separately), then **Move** · **Copy** · **Cancel** · **Delete**.
 - Every file is copied and checked by its checksum (sha256) first; on **Move** the source is removed only after that. **Copy** keeps the source and adds only the copied games to the cartridge on the target drive. Missing folders are created by themselves.
 - A game that's already on the target drive is marked **already on the drive** — nothing is ever written over it.
 - **Delete** asks once more (**Delete forever?**), with **No** selected.
 - A small window with a Steam Deck shows the progress. Don't pull the drives out while it runs.
 - This is the only place where Cartridge touches your game files — and only when you press the button.
-
-**COVERS** — your own picture for any game, emulator or PC. Pick a drive and a game; small squares show which covers it has (vertical · horizontal · hero · logo). In the game's card press **CHOOSE FILE** for any of the four kinds, or **REMOVE**. PNG, JPG and WebP work, animated WebP and APNG too, up to 50 MB. The cover is saved to Steam and to the drive at once (other accounts get it when they sign in), and **Make cartridge** carries it to another Deck. Your cover comes first: the plugin never replaces it. **CHEAT SHEET ▸** lists the sizes and has a QR code for [Cover Studio](https://github.com/German-Wejt-Update/CoverStudio) — your own covers in a couple of minutes.
-
-**DRIVES** — every card and drive the plugin knows, inserted or not, with their games.
-- **FORGET DRIVE** — for a lost or broken drive: the plugin forgets it and removes the shortcuts of its games (play time too) on all accounts. Files on the drive are not touched. When you insert it again, it's treated as new and **Cartridge found** opens.
-- **ADD AGAIN** — the same, and **Cartridge found** opens right away. Inserted drives only.
-- Both ask first, with **No** selected.
 
 **Adding games to a USB drive:**
 1. Format the drive in Steam (**Settings → Storage**). SteamOS formats it as ext4 — Windows can't open it, so copy the games on the Deck itself.
@@ -257,7 +248,7 @@ Older versions could leave a game hidden although its drive is inserted. Cartrid
 
 <p align="center"><img src="docs/media/guide/06_manager.png" alt="Game Manager: From and To, emulator games and PC games, Move, Copy, Cancel, Delete" width="100%"></p>
 
-The first tab, **GAME MANAGEMENT** (the screenshot shows 0.3.24, before the tabs). On the left — **From** and **To** (**⇅ swap** turns them around), with the number of games and free space. On the right — the games of the **From** drive, emulator games and PC games separately; tick the ones you need. At the bottom — how much is selected and whether it fits, then **Move** · **Copy** · **Cancel** · **Delete**. While the files are being copied or deleted, a small window shows the progress:
+On the left — **From** and **To** (**⇅ swap** turns them around), with the number of games and free space. On the right — the games of the **From** drive, emulator games and PC games separately; tick the ones you need. At the bottom — how much is selected and whether it fits, then **Move** · **Copy** · **Cancel** · **Delete**. While the files are being copied or deleted, a small window shows the progress:
 
 <p align="center"><img src="docs/media/guide/07_progress.png" alt="Progress window: a Steam Deck, COPYING.., 2 of 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Delete forever? Yes, delete / No" width="60%"></p>
 
@@ -402,22 +393,13 @@ Cartridge ищет игры эмуляторов **в тех же папках, 
 </details>
 
 ### 🗂 Менеджер игр
-**«Менеджер игр»** (кнопка под **«Сделать картридж»**, есть всегда — даже когда ничего не вставлено) состоит из трёх вкладок, они переключаются кнопками **L1 / R1**: **МЕНЕДЖМЕНТ ИГР**, **ОБЛОЖКИ** и **НАКОПИТЕЛИ**.
-
-**МЕНЕДЖМЕНТ ИГР** переносит игры между SD-картой и USB-накопителем, копирует их — например, на флешку друга — и удаляет.
+**«Менеджер игр»** (кнопка под **«Сделать картридж»**) переносит игры между SD-картой и USB-накопителем, копирует их — например, на флешку друга — и удаляет.
 - Выберите **«Откуда»** и **«Куда»**, отметьте игры (игры эмуляторов и игры для ПК — в отдельных списках), затем **Перенести** · **Копировать** · **Отмена** · **Удалить**.
 - Каждый файл сначала копируется и сверяется по контрольной сумме (sha256); при **переносе** исходник удаляется только после этого. **Копирование** оставляет исходник и дописывает в картридж на целевом накопителе только скопированные игры. Недостающие папки создаются сами.
 - Игра, которая уже есть на целевом накопителе, помечена **«уже есть на накопителе»** — поверх неё ничего не записывается.
 - **Удаление** спрашивает ещё раз (**«Удалить навсегда?»**), по умолчанию выбрано **«Нет»**.
 - Ход работы показывает небольшое окно со Steam Deck. Пока оно открыто, не вынимайте накопители.
 - Это единственное место, где Cartridge трогает файлы ваших игр, — и только когда вы нажали кнопку.
-
-**ОБЛОЖКИ** — своя картинка для любой игры, эмулятора или ПК. Выберите накопитель и игру; квадратики показывают, какие обложки у неё есть (вертикальная · горизонтальная · фон · логотип). В карточке игры нажмите **ВЫБРАТЬ ФАЙЛ** для любого из четырёх видов или **УБРАТЬ**. Подходят PNG, JPG и WebP, анимированные WebP и APNG тоже, до 50 МБ. Обложка сразу сохраняется в Steam и на накопитель (на других аккаунтах — при их входе), а **«Сделать картридж»** перенесёт её на другой Дек. Ваша обложка главнее: плагин её не заменит. В **ПАМЯТКЕ ▸** — размеры и QR-код [Cover Studio](https://github.com/German-Wejt-Update/CoverStudio): свои обложки за пару минут.
-
-**НАКОПИТЕЛИ** — все карты и накопители, которые знает плагин, вставленные и нет, с их играми.
-- **ЗАБЫТЬ НАКОПИТЕЛЬ** — для потерянного или сломанного накопителя: плагин забудет его и уберёт ярлыки его игр (вместе с временем игры) на всех аккаунтах. Файлы на накопителе не трогаются. При следующей вставке он будет как новый, откроется окно **«Найден картридж»**.
-- **ДОБАВИТЬ ЗАНОВО** — то же самое, и окно **«Найден картридж»** откроется сразу. Только для вставленного накопителя.
-- Оба действия сначала спрашивают, по умолчанию выбрано **«Нет»**.
 
 **Как добавить игры на USB-накопитель:**
 1. Отформатируйте накопитель в Steam (**Настройки → Хранилище**). SteamOS делает его ext4 — Windows такой не открывает, поэтому копируйте игры на самом Деке.
@@ -531,7 +513,7 @@ Cartridge открывается из меню быстрого доступа: 
 
 <p align="center"><img src="docs/media/guide/06_manager.png" alt="Менеджер игр: Откуда и Куда, игры эмуляторов и игры для ПК, кнопки" width="100%"></p>
 
-Первая вкладка, **МЕНЕДЖМЕНТ ИГР** (на скриншоте — 0.3.24, ещё без вкладок). Слева — **«Откуда»** и **«Куда»** (**«⇅ поменять»** меняет их местами), с числом игр и свободным местом. Справа — игры накопителя **«Откуда»**, игры эмуляторов и игры для ПК отдельно; отметьте нужные. Внизу — сколько выбрано и поместится ли, затем **Перенести** · **Копировать** · **Отмена** · **Удалить**. Пока файлы копируются или удаляются, ход показывает небольшое окно:
+Слева — **«Откуда»** и **«Куда»** (**«⇅ поменять»** меняет их местами), с числом игр и свободным местом. Справа — игры накопителя **«Откуда»**, игры эмуляторов и игры для ПК отдельно; отметьте нужные. Внизу — сколько выбрано и поместится ли, затем **Перенести** · **Копировать** · **Отмена** · **Удалить**. Пока файлы копируются или удаляются, ход показывает небольшое окно:
 
 <p align="center"><img src="docs/media/guide/07_progress.png" alt="Окно хода: Steam Deck, копирование, 2 из 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Удалить навсегда? Да, удалить / Нет" width="60%"></p>
 
@@ -676,22 +658,13 @@ Ein Emulatorspiel hat einen „Abspieler“ — den Emulator, und Cartridge wei�
 </details>
 
 ### 🗂 Spielemanager
-Der **Spielemanager** (die Taste unter **Cartridge erstellen**, immer da — auch ohne eingestecktes Laufwerk) hat drei Tabs, gewechselt mit **L1 / R1**: **SPIELVERWALTUNG**, **COVER** und **DATENTRÄGER**.
-
-**SPIELVERWALTUNG** verschiebt Spiele zwischen SD-Karte und USB-Laufwerk, kopiert sie — z. B. auf den USB-Stick eines Freundes — und löscht sie.
+Der **Spielemanager** (die Taste unter **Cartridge erstellen**) verschiebt Spiele zwischen SD-Karte und USB-Laufwerk, kopiert sie — z. B. auf den USB-Stick eines Freundes — und löscht sie.
 - **Von** und **Nach** wählen, Spiele ankreuzen (Emulator- und PC-Spiele in getrennten Listen), dann **Verschieben** · **Kopieren** · **Abbrechen** · **Löschen**.
 - Jede Datei wird zuerst kopiert und per Prüfsumme (sha256) kontrolliert; beim **Verschieben** wird die Quelle erst danach entfernt. **Kopieren** behält die Quelle und trägt nur die kopierten Spiele in die Cartridge auf dem Ziellaufwerk ein. Fehlende Ordner werden selbst angelegt.
 - Ein Spiel, das schon auf dem Ziellaufwerk liegt, ist mit **„bereits auf dem Laufwerk“** markiert — darüber wird nie etwas geschrieben.
 - **Löschen** fragt noch einmal nach (**„Endgültig löschen?“**), **Nein** ist vorausgewählt.
 - Ein kleines Fenster mit einem Steam Deck zeigt den Fortschritt. Solange es läuft, die Laufwerke nicht herausziehen.
 - Das ist die einzige Stelle, an der Cartridge deine Spieldateien anfasst — und nur, wenn du die Taste drückst.
-
-**COVER** — dein eigenes Bild für jedes Spiel, Emulator oder PC. Laufwerk und Spiel wählen; kleine Quadrate zeigen, welche Cover es hat (vertikal · horizontal · Hero · Logo). In der Karte des Spiels **DATEI WÄHLEN** für eine der vier Arten drücken, oder **ENTFERNEN**. PNG, JPG und WebP gehen, animiertes WebP und APNG auch, bis 50 MB. Das Cover landet sofort in Steam und auf dem Laufwerk (andere Konten erhalten es bei ihrer Anmeldung), und **Cartridge erstellen** nimmt es auf ein anderes Deck mit. Dein Cover hat Vorrang: das Plugin ersetzt es nie. Der **MERKZETTEL ▸** zeigt die Größen und einen QR-Code zu [Cover Studio](https://github.com/German-Wejt-Update/CoverStudio) — eigene Cover in wenigen Minuten.
-
-**DATENTRÄGER** — alle Karten und Laufwerke, die das Plugin kennt, eingesteckt oder nicht, mit ihren Spielen.
-- **DATENTRÄGER VERGESSEN** — für ein verlorenes oder kaputtes Laufwerk: das Plugin vergisst es und entfernt die Verknüpfungen seiner Spiele (samt Spielzeit) auf allen Konten. Dateien auf dem Laufwerk bleiben unberührt. Beim nächsten Einstecken gilt es als neu, und **„Cartridge gefunden“** öffnet sich.
-- **NEU HINZUFÜGEN** — dasselbe, und **„Cartridge gefunden“** öffnet sich sofort. Nur für eingesteckte Laufwerke.
-- Beide fragen zuerst, **Nein** ist vorausgewählt.
 
 **Spiele auf ein USB-Laufwerk bringen:**
 1. Formatiere das Laufwerk in Steam (**Einstellungen → Speicher**). SteamOS formatiert es als ext4 — Windows kann das nicht öffnen, kopiere die Spiele also auf dem Deck selbst.
@@ -805,7 +778,7 @@ Findet Cartridge früher ausgeblendete Spiele (z. B. vom alten Cartridge-Skript)
 
 <p align="center"><img src="docs/media/guide/06_manager.png" alt="Spielemanager: Von und Nach, Emulatorspiele und PC-Spiele, Tasten" width="100%"></p>
 
-Der erste Tab, **SPIELVERWALTUNG** (der Screenshot zeigt 0.3.24, noch ohne Tabs). Links — **Von** und **Nach** (**⇅ tauschen** dreht sie um), mit Anzahl der Spiele und freiem Platz. Rechts — die Spiele des Laufwerks **Von**, Emulator- und PC-Spiele getrennt; die gewünschten ankreuzen. Unten — wie viel ausgewählt ist und ob es passt, dann **Verschieben** · **Kopieren** · **Abbrechen** · **Löschen**. Während Dateien kopiert oder gelöscht werden, zeigt ein kleines Fenster den Fortschritt:
+Links — **Von** und **Nach** (**⇅ tauschen** dreht sie um), mit Anzahl der Spiele und freiem Platz. Rechts — die Spiele des Laufwerks **Von**, Emulator- und PC-Spiele getrennt; die gewünschten ankreuzen. Unten — wie viel ausgewählt ist und ob es passt, dann **Verschieben** · **Kopieren** · **Abbrechen** · **Löschen**. Während Dateien kopiert oder gelöscht werden, zeigt ein kleines Fenster den Fortschritt:
 
 <p align="center"><img src="docs/media/guide/07_progress.png" alt="Fortschrittsfenster: Steam Deck, Kopieren, 2 von 5" width="60%"> <img src="docs/media/guide/08_delete.png" alt="Endgültig löschen? Ja, löschen / Nein" width="60%"></p>
 

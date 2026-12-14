@@ -87,7 +87,6 @@ export interface DriveWaiting { uuid: string; label: string; mount_id: string; g
 export const driveApprove = callable<[string], { ok: boolean; new: boolean } | Err>("drive_approve");
 export const drivesPending = callable<[], DriveWaiting[] | Err>("drives_pending");
 export const decline = callable<[string, string[]], null | Err>("decline");
-export const forgotDone = callable<[string, string[]], boolean | Err>("forgot_done");   // 0.4.0 §7
 export const snooze = callable<[string, string[]?], null | Err>("snooze");   // 0.3.19: + снятые галочки
 export const remember = callable<[string, string], null | Err>("remember");
 export const migrateInfo = callable<[number[]], MigrateInfo | Err>("migrate_info");
@@ -129,26 +128,3 @@ export const emuRescan = callable<[], EmuRow[] | Err>("emu_rescan");
 // 0.3.16: раздел «Помощь» (scm/helpinfo.py). Ссылка и QR — из бэкенда; журнал — очищенный файл в ~/Downloads.
 export const helpInfo = callable<[], import("./help").HelpInfo | Err>("help_info");
 export const helpSaveLog = callable<[string, string], { file: string; name: string } | Err>("help_save_log");
-
-// 0.4.0 «Менеджер игр» — вкладки «Обложки» и «Накопители»
-export type CoverKind = "grid_p" | "grid" | "hero" | "logo";
-export type CoverSrc = "user" | "sgdb" | "drive" | "none";
-export interface CoverGame { rel: string; name: string; system: string; appid: number | null; removed: boolean;
-                             kinds: Partial<Record<CoverKind, CoverSrc>> }
-export interface CoverItem { src: CoverSrc; w?: number; h?: number; anim?: boolean; size?: number; b64?: string; mime?: string }
-export interface CoverCard { rel: string; appid: number | null; removed: boolean; pc: boolean; foreign: boolean;
-                             kinds: Record<CoverKind, CoverItem> }
-export type CoverSet = { ok: true; appid: number | null; removed: boolean; drive: boolean; src: string; anim: boolean; w: number; h: number;
-                         b64: string; ext: string; mime: string } | { ask: [number, number]; want: [number, number] };
-export interface DriveKnown { uuid: string; label: string; mounted: boolean; external: boolean; foreign: boolean; cartridge: boolean;
-                              last_seen: number; count: number;
-                              games: { name: string; system: string }[] }
-export const coversList = callable<[string], { uuid: string; label: string; external: boolean; games: CoverGame[] } | Err>("covers_list");
-export const coverCard = callable<[string, string], CoverCard | Err>("cover_card");
-export const coverSet = callable<[string, string, string, string, boolean], CoverSet | Err>("cover_set");
-export const coverRemove = callable<[string, string, string], { ok: boolean; appid: number | null } | Err>("cover_remove");
-export const coverInfo = callable<[], { qr: string[]; url: string; start: string } | Err>("cover_info");
-export const artApplied = callable<[{ appid: number; kind: string; src: string }[]], number | Err>("art_applied");
-export const drivesList = callable<[], DriveKnown[] | Err>("drives_list");
-export const driveForget = callable<[string], { ok: boolean; tiles: number } | Err>("drive_forget");
-export const driveReset = callable<[string], { ok: boolean; tiles: number; now: number[] } | Err>("drive_reset");

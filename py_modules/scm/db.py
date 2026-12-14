@@ -131,36 +131,6 @@ def pc_tile_name(db: dict, uuid: str, rel: str, tile_name, user_tile: bool) -> b
     return False
 
 
-# 0.4.0 «Обложки» (CORE_LOGIC §7 «Ручная обложка»): art_src {аккаунт: {appid: {вид: источник}}} — кто поставил обложку
-# плитке (user — вкладка «Обложки»; sgdb / card / family — сам плагин). art_user {uuid: {rel: [вид]}} — ручные
-# обложки на накопителе: другим аккаунтам этого Дека они ставятся при входе и заменяют пустой вид или обложку из
-# SteamGridDB (art_src = sgdb). Ручные обложки, поставленные на другом аккаунте, не трогаются никогда.
-def art_src(db, account, appid):
-    return dict(db.get("art_src", {}).get(str(account), {}).get(str(int(appid)), {}))
-
-
-def set_art_src(db, account, appid, kind, src):
-    m = db.setdefault("art_src", {}).setdefault(str(account), {}).setdefault(str(int(appid)), {})
-    if src:
-        m[kind] = src
-    else:
-        m.pop(kind, None)
-
-
-def art_user(db, uuid, rel):
-    return set(db.get("art_user", {}).get(uuid, {}).get(rel, []))
-
-
-def set_art_user(db, uuid, rel, kind, on):
-    m = db.setdefault("art_user", {}).setdefault(uuid, {})
-    cur = set(m.get(rel, []))
-    cur = cur | {kind} if on else cur - {kind}
-    if cur:
-        m[rel] = sorted(cur)
-    else:
-        m.pop(rel, None)
-
-
 def live_appids(a) -> list:
     """Все живые ярлыки аккаунта на этот ROM: основной + лишние копии (dups, из shortcuts.vdf). Удалённый → []."""
     if not isinstance(a, dict) or a.get("removed") or "appid" not in a:
