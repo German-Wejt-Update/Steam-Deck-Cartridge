@@ -21,7 +21,7 @@
 
 ## English
 
-https://github.com/user-attachments/assets/023c2435-4460-4bf1-abe2-7ca336cf34d5
+https://github.com/user-attachments/assets/c3b95975-9d35-4a4e-ab6f-45afb3b51a06
 
 <details>
 <summary><b>What's new in the update — a 2-minute video</b></summary>
@@ -295,7 +295,7 @@ A separate script for Desktop Mode, not part of the plugin. Right-click in Dolph
 
 ## Deutsch
 
-https://github.com/user-attachments/assets/fd0a495d-5876-44c2-9ece-a8d70e56fa91
+https://github.com/user-attachments/assets/ed32b586-f1d3-4d04-85f9-280d97ea12c1
 
 <details>
 <summary><b>Was ist neu im Update — Video, 2 Minuten</b></summary>
