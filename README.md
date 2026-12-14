@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/c3b95975-9d35-4a4e-ab6f-45afb3b51a06
 <details>
 <summary><b>What's new in the update — a 2-minute video</b></summary>
 
-https://github.com/user-attachments/assets/df57d87e-69f1-437a-86d2-f191102b227b
+https://github.com/user-attachments/assets/ff0ea087-ef67-4f9f-9d76-c7bc05d55d26
 
 </details>
 
@@ -300,7 +300,7 @@ https://github.com/user-attachments/assets/ed32b586-f1d3-4d04-85f9-280d97ea12c1
 <details>
 <summary><b>Was ist neu im Update — Video, 2 Minuten</b></summary>
 
-https://github.com/user-attachments/assets/78ba58b4-c813-4b93-a5c7-2a394cefcb74
+https://github.com/user-attachments/assets/759a22a0-3133-46b5-a09c-71e00bb22f58
 
 </details>
 
