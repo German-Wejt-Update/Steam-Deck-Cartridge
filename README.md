@@ -265,7 +265,7 @@ A separate script for Desktop Mode, not part of the plugin. Right-click in Dolph
 - **Make file system** on a drive — creates `Proton/PC/Games`, `Proton/PC/Covers` and the `Emulation/roms/<system>` folders you tick. Only folders; nothing is formatted.
 - **Unpack** on a PC game installer or archive — installs it in a throw-away Proton sandbox (Steam isn't involved, nothing is added to the library) and puts the ready game folder into `Proton/PC/Games/<Game>/`, tidied up: one launching `.exe` in the root, uninstallers and redistributables moved to `Downloads/PC/<Game>/`.
 - Tested with Inno Setup installers; GOG installers (silent install), NSIS, MSI and zip / 7z / rar archives are supported.
-- Install: put `cartridge_unpacker.sh` (English: `cartridge_unpacker_en.sh`, German: `cartridge_unpacker_de.sh`) into `/home/deck/.local/bin` and double-click it. Download: [tools/cartridge_unpacker](tools/cartridge_unpacker).
+- Install: put `cartridge_unpacker_en.sh` (German: `cartridge_unpacker_de.sh`) into `/home/deck/.local/bin` and double-click it. Download: [tools/cartridge_unpacker](tools/cartridge_unpacker).
 
 ### Good to know
 > [!TIP]

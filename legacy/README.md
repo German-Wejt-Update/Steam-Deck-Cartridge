@@ -6,7 +6,7 @@ Why it was frozen: Steam reads `shortcuts.vdf` once and keeps it in memory, so s
 
 | File | Language |
 |---|---|
-| `cartridge_check.py` | Русский |
+| `cartridge_check.py` | Russian |
 | `cartridge_check_en.py` | English |
 | `cartridge_check_de.py` | Deutsch |
 
@@ -14,5 +14,4 @@ The original description (with the install guide) is in [`README_old.md`](README
 
 ---
 
-**RU:** здесь лежит старый скрипт (июль 2026) для истории. Он больше не развивается, его заменил плагин Cartridge для Decky.
 **DE:** hier liegt das alte Skript (Juli 2026) zur Dokumentation. Es wird nicht mehr weiterentwickelt und wurde durch das Cartridge-Plugin für Decky ersetzt.
