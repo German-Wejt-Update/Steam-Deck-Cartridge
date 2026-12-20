@@ -282,6 +282,9 @@ A separate script for Desktop Mode, not part of the plugin. Right-click in Dolph
 > **After inserting, give it a moment.** If the card was pulled out while the Deck was on, SteamOS first checks and repairs the card's file system on the next insertion, and only then makes it available. On a 1.5 TB card this took 11–15 seconds, on a small 2 GB card under 1 second. This is SteamOS itself, not the plugin: Cartridge shows the games 1–2 seconds after the system has made the card available.
 > If a card isn't detected at all, take it out and push it in again until it clicks.
 
+> [!TIP]
+> **For big games, use a fast USB drive.** The speed on the package is an "up to" figure, and usually for reading. Cheap drives write much slower: a 64 GB USB 3.2 stick in our test wrote only about 7 MB/s, so copying a 12.7 GB Switch game took about half an hour. Choose a drive that writes 100 MB/s or more in independent reviews — then the same game copies in 2–3 minutes. The Steam Deck's USB-C port is not the limit: it runs at 5 Gbit/s.
+
 > [!CAUTION]
 > **Never pull out the SD card or an external drive while a game from it is running.** The game and the emulator read their files and write your saves to that drive right now. Pulling it out will crash the game, and the save or even the card's file system can be damaged. This is how every storage device works (the same goes for any PC or console), not a limit of Cartridge. Close the game first, then swap the card — in Game Mode, without any extra steps.
 
@@ -555,6 +558,9 @@ Ein eigenes Skript für den Desktop-Modus, nicht Teil des Plugins. Rechtsklick i
 > **Zwischen Herausziehen und Einstecken musst du nicht warten** — SteamOS gibt eine Karte in etwa 0,05 Sekunden frei. Gemessen auf einem echten Steam Deck: nach dem Herausziehen verschwinden ihre Spiele in etwa 1,5 Sekunden.
 > **Nach dem Einstecken einen Moment Geduld.** Wurde die Karte bei eingeschaltetem Deck herausgezogen, prüft und repariert SteamOS beim nächsten Einstecken zuerst ihr Dateisystem und bindet sie erst danach ein. Bei einer 1,5-TB-Karte dauerte das 11–15 Sekunden, bei einer kleinen 2-GB-Karte unter 1 Sekunde. Das macht SteamOS selbst, nicht das Plugin: Cartridge zeigt die Spiele 1–2 Sekunden, nachdem das System die Karte eingebunden hat.
 > Wird eine Karte gar nicht erkannt, nimm sie heraus und stecke sie erneut ein, bis sie einrastet.
+
+> [!TIP]
+> **Für große Spiele einen schnellen USB-Stick nehmen.** Die Geschwindigkeit auf der Verpackung ist ein „bis zu“-Wert und gilt meist fürs Lesen. Günstige Sticks schreiben viel langsamer: Ein 64-GB-Stick mit USB 3.2 schrieb in unserem Test nur etwa 7 MB/s, ein 12,7-GB-Switch-Spiel zu kopieren dauerte so etwa eine halbe Stunde. Nimm einen Stick, der in unabhängigen Tests 100 MB/s oder mehr schreibt — dann ist dasselbe Spiel in 2–3 Minuten kopiert. Der USB-C-Anschluss des Steam Deck bremst nicht: Er läuft mit 5 Gbit/s.
 
 > [!CAUTION]
 > **Ziehe die SD-Karte oder ein externes Laufwerk niemals heraus, während ein Spiel davon läuft.** Spiel und Emulator lesen gerade ihre Dateien von diesem Laufwerk und schreiben deine Spielstände darauf. Wird es herausgezogen, stürzt das Spiel ab, und der Spielstand oder sogar das Dateisystem der Karte können beschädigt werden. So funktioniert jedes Speichermedium (genauso an jedem PC oder jeder Konsole) — das ist keine Einschränkung von Cartridge. Erst das Spiel schließen, dann die Karte wechseln — direkt im Spielmodus, ohne Zusatzschritte.
