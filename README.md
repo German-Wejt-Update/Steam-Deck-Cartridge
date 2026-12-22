@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Decky%20Loader-plugin-8b5cf6?style=for-the-badge" alt="Decky Loader plugin">
   <img src="https://img.shields.io/badge/Steam%20Deck-SteamOS-1a9fff?style=for-the-badge&logo=steamdeck&logoColor=white" alt="Steam Deck">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0">
+  <a href="https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/German-Wejt-Update/Steam-Deck-Cartridge/check.yml?branch=main&style=for-the-badge&label=check" alt="Check"></a>
 </p>
 
 <p align="center">
