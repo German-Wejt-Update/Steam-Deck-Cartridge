@@ -572,6 +572,10 @@ Ein eigenes Skript für den Desktop-Modus, nicht Teil des Plugins. Rechtsklick i
 
 ---
 
+### 🧪 Testing · Tests
+**[Sivel](https://github.com/Sivel0302)** — official tester of Cartridge. Checks every build on Steam Deck, Steam Machine and a Linux PC before release.
+**[Sivel](https://github.com/Sivel0302)** — offizieller Tester von Cartridge. Prüft jeden Build vor der Veröffentlichung auf Steam Deck, Steam Machine und Linux-PC.
+
 ### 🐞 Found a bug? · Fehler gefunden?
 In the plugin: **HELP → Report a bug** (QR code + log). Or here: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/issues/new/choose)** — a short form asks for everything needed. One problem per report.
 Im Plugin: **HILFE → Fehler melden** (QR-Code + Protokoll). Oder hier: **[Issues → New issue](https://github.com/German-Wejt-Update/Steam-Deck-Cartridge/issues/new/choose)**. Ein Problem pro Meldung.
